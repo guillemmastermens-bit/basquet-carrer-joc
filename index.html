@@ -1,0 +1,2672 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bàsquet de carrer 1 contra 1</title>
+  <meta name="claude:search" content="Joc de bàsquet de carrer 1 contra 1 per a dues persones al mateix teclat, a 21 punts, en una pista de barri. Cada jugador té habilitats i un superatac. Dibuix retro de recreativa.">
+  <link rel="icon" href="data:,">
+  <style>
+html, body { margin: 0; padding: 0; overflow: hidden; background: #2b1b4e; font-family: "Trebuchet MS", "Segoe UI", sans-serif; color: #fff6df; }
+canvas#pista { display: block; position: fixed; top: 0; left: 0; }
+h1, h2, h3, .gran, button { font-family: Impact, "Arial Black", sans-serif; font-weight: 400; letter-spacing: .03em; }
+h1, h2, h3 { margin: 0; text-shadow: 3px 3px 0 #1d1230, -1px -1px 0 #1d1230; }
+h1 { font-size: min(9vw, 15vh); color: #ffe13d; transform: rotate(-3deg); font-style: italic; text-align: center; line-height: 1; }
+h2 { font-size: min(5vw, 6vh); color: #38e1ff; }
+p { margin: 0; }
+button { font-size: min(3vh, 24px); background: #ffe13d; color: #1d1230; border: 4px solid #1d1230; border-radius: 12px; box-shadow: 4px 4px 0 #1d1230; padding: .3em 1.1em; cursor: pointer; }
+button:hover, button:focus-visible, button.triat { background: #ff3d81; color: #fff; outline: none; }
+#mut { position: fixed; right: 10px; bottom: 10px; font-size: 14px; z-index: 5; }
+#pantalla { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2.2vh; padding: 10px; box-sizing: border-box; overflow: auto; }
+#pantalla:empty { display: none; }
+#pantalla.fosc { background: rgba(29, 18, 48, .78); }
+.fila { display: flex; gap: 20px; justify-content: center; align-items: stretch; flex-wrap: wrap; }
+.caixa { background: #2b1b4e; border: 4px solid #1d1230; border-radius: 16px; box-shadow: 6px 6px 0 #1d1230; padding: 1.4vh 18px; }
+.ajuda { font-size: min(2.2vh, 17px); text-align: center; background: rgba(29,18,48,.7); border-radius: 8px; padding: 4px 12px; }
+.j1 { color: #38e1ff; } .j2 { color: #8dff5a; }
+
+/* Tria */
+.tria { width: min(46vw, 560px); display: flex; flex-direction: column; gap: .8vh; align-items: center; }
+.tria.llest { border-color: #ffe13d; box-shadow: 0 0 0 5px #ffe13d; }
+.graella { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; width: 100%; }
+.graella button { font-size: min(2.2vh, 16px); padding: .35em .2em; background: #fff6df; box-shadow: none; }
+.graella button.triat { background: #ff3d81; }
+.graella button.agafat { opacity: .3; }
+.tria canvas { height: min(24vh, 220px); }
+.dades { width: 100%; font-size: min(1.9vh, 15px); display: flex; flex-direction: column; gap: .5vh; }
+.stat { display: flex; align-items: center; gap: 8px; }
+.stat span:first-child { width: 34px; }
+.stat i { display: block; height: 1.2vh; background: #ffe13d; border: 2px solid #1d1230; }
+
+/* Controls */
+table { border-collapse: collapse; font-size: min(2.3vh, 18px); }
+td, th { padding: .4vh 14px; text-align: center; }
+td button { min-width: 3.4em; font-size: min(2.3vh, 18px); padding: .1em .5em; }
+td button.premuda { background: #4ddc5a; }
+
+/* Marcador */
+#marcador { position: fixed; top: 8px; left: 50%; transform: translateX(-50%); display: flex; gap: 10px; align-items: stretch; pointer-events: none; }
+#marcador[hidden] { display: none; }
+.equip, .rellotge { background: #1d1230; border: 3px solid #fff6df; border-radius: 12px; padding: 4px 12px; text-align: center; }
+.equip { width: min(30vw, 270px); }
+.equip .nom { font-family: Impact, sans-serif; font-size: min(2.6vh, 21px); white-space: nowrap; }
+.equip .punts, .rellotge .num { font-family: "Courier New", monospace; font-weight: 700; color: #ff8a1f; font-size: min(5.5vh, 46px); line-height: 1; }
+.rellotge .num { color: #ff4f3d; }
+.rellotge small { font-size: 12px; display: block; }
+.barra { height: 9px; background: #443366; border-radius: 5px; overflow: hidden; margin-top: 3px; }
+.barra b { display: block; height: 100%; background: #ff3d81; }
+.barra.plena b { background: #ffe13d; animation: brilla .4s infinite alternate; }
+@keyframes brilla { to { filter: brightness(1.6); } }
+</style>
+</head>
+<body>
+  <canvas id="pista" aria-label="Pista de bàsquet de barri"></canvas>
+  <div id="marcador" hidden></div>
+  <div id="pantalla"></div>
+  <button id="mut" type="button">SO: SÍ (M)</button>
+
+  <script>
+// Tots els números d'equilibri i les mides, en un sol lloc. Mides en metres.
+window.BC = window.BC || {};
+
+BC.ajustos = {
+  pista: {
+    llarg: 22,           // eix x
+    fons: 11,            // eix y (0 = al fons, 11 = a primer terme)
+    cercolAlcada: 3.05,
+    cercolX: 1.6,        // l'altre cèrcol és a llarg - cercolX
+    cercolRadi: 0.36,
+    taulerX: 1.15,
+    taulerAmple: 1.8,
+    taulerBaix: 2.85,
+    taulerDalt: 3.95,
+    linia2Radi: 5,
+    linia2Marge: 0.5,    // distància dels trams rectes a les bandes
+    zonaAmple: 3.6,
+    zonaLlarg: 4.3,
+    cercleCentralRadi: 1.8,
+    cercleTirRadi: 1.35
+  }
+};
+
+// Números d'equilibri
+BC.ajustos.joc = {
+  punts: 21,
+  rellotge: 12,
+  barra: 0.68,              // segons per omplir la barra de tir
+  verdCentre: 0.72,
+  verdMin: 0.12, verdMax: 0.34,
+  grocMarge: 0.14,
+  encert: { verd: 0.95, groc: 0.6, vermell: 0.15 },
+  triple: { verd: 0.45, encert: 0.72 },   // els tirs de 2 costen força més
+  defensorDistancia: 1.5,
+  robarDistancia: 1.2,
+  robarEspera: 1,
+  robarBase: 0.10, robarPerDef: 0.03,
+  paratRobatori: 0.25,
+  faltaRobatori: 0.12,     // probabilitat de falta quan falla un robatori
+  faltaTap: 0.25,          // probabilitat de falta si salta a sobre del tirador
+  margeFora: 0.6,          // quant es pot trepitjar fora de les línies
+  tapBase: 0.65, tapPerDef: 0.04,
+  avisSuper: 0.5,
+  energia: { cistella: 20, tap: 25, robatori: 20, rebot: 10, encaixar: 10 },
+  gravetat: 9.8
+};
+</script>
+  <script>
+// Equips i fitxes dels 12 jugadors. Les estadístiques sumen 32 a tots.
+window.BC = window.BC || {};
+
+BC.equips = {
+  lakers: { nom: 'Lakers', color: '#f9c533', color2: '#5b2a8c' },
+  bulls:  { nom: 'Bulls',  color: '#d92b3a', color2: '#f4f1ea' }
+};
+
+BC.jugadors = (function () {
+  function j(id, nom, curt, equip, mode, numero, s, hab, feble, sup, asp) {
+    return {
+      id: id, nom: nom, curt: curt, equip: equip, mode: mode, numero: numero,
+      stats: { vel: s[0], ext: s[1], int: s[2], def: s[3], sal: s[4] },
+      habilitat: { id: hab[0], text: hab[1] },
+      feble: { id: feble[0], text: feble[1] },
+      superatac: { id: sup[0], nom: sup[1], text: sup[2], defensa: sup[3] },
+      aspecte: { alcada: asp[0], pell: asp[1], cabells: asp[2], colorCabells: asp[3], accessoris: asp[4] }
+    };
+  }
+  return [
+    j('magic', 'Magic Johnson', 'MAGIC', 'lakers', 'llegendes', 32, [7,5,8,6,6],
+      ['fintaLlarga', 'La finta deixa el rival parat més estona'],
+      ['extRapid', 'Barra de tir més ràpida des de fora'],
+      ['showtime', 'Showtime', 'Passada sense mirar i safata', 'No moure\'s amb la finta i taponar'],
+      [2.06, '#8a5533', 'curt', '#1d1210', ['bigoti']]),
+    j('kareem', 'Kareem Abdul-Jabbar', 'KAREEM', 'lakers', 'llegendes', 33, [4,2,10,8,8],
+      ['tirAlt', 'Els tirs a prop costen molt de taponar'],
+      ['lent', 'Triga a girar i a arrencar'],
+      ['skyhook', 'Skyhook', 'Ganxo altíssim des de la zona', 'Empeny-lo fora de la zona abans que tiri'],
+      [2.18, '#7a4a2e', 'rapat', '#1d1210', ['ulleres', 'barba']]),
+    j('kobe', 'Kobe Bryant', 'KOBE', 'lakers', 'llegendes', 24, [7,6,7,6,6],
+      ['contraMoneda', 'La defensa a sobre li afecta la meitat'],
+      ['ratxaDolenta', 'Si falla, el tir següent és més difícil'],
+      ['mamba', 'Mamba', 'Tir en suspensió girant-se', 'Salta tard, després del gir'],
+      [1.98, '#9a6240', 'rapat', '#1d1210', ['canell']]),
+    j('jordan', 'Michael Jordan', 'JORDAN', 'bulls', 'llegendes', 23, [7,4,8,6,7],
+      ['suspensio', 'Es manté a l\'aire i pot tirar més tard'],
+      ['cap', 'Tir exterior normal'],
+      ['fadeaway', 'Fadeaway', 'Tir cap enrere', 'Enganxa-t\'hi abans que arrenqui'],
+      [1.98, '#6f432a', 'calb', '#1d1210', ['canell', 'llengua']]),
+    j('pippen', 'Scottie Pippen', 'PIPPEN', 'bulls', 'llegendes', 33, [7,5,5,9,6],
+      ['robatoriLlarg', 'Roba des de més lluny'],
+      ['pressionable', 'Li costa tirar amb el defensor a sobre'],
+      ['contraatac', 'Robatori i contraatac', 'Robatori llarg i cursa', 'Protegeix la pilota amb una finta'],
+      [2.03, '#80502f', 'curt', '#1d1210', ['barbeta']]),
+    j('rodman', 'Dennis Rodman', 'RODMAN', 'bulls', 'llegendes', 91, [6,1,6,10,9],
+      ['rebotejador', 'Arriba abans als rebots'],
+      ['malTirador', 'Molt mal tirador de lluny'],
+      ['cuc', 'El Cuc', 'Salta a per un rebot i torna a tirar', 'Agafa posició al lloc del rebot'],
+      [2.01, '#8d5a3a', 'tint', '#7dff5a', ['arracada', 'genolleres']]),
+    j('doncic', 'Luka Dončić', 'LUKA', 'lakers', 'actuals', 77, [4,9,9,5,5],
+      ['frena', 'Tira en moviment sense perdre precisió'],
+      ['defensaLenta', 'Lent tornant a defensar'],
+      ['stepback', 'Step-back', 'Pas enrere i tir', 'Avança just quan fa el pas enrere'],
+      [2.01, '#e8b48c', 'curt', '#7a5230', ['barba']]),
+    j('reaves', 'Austin Reaves', 'REAVES', 'lakers', 'actuals', 15, [6,8,7,6,5],
+      ['postFinta', 'Després d\'una finta, zona verda més gran'],
+      ['rivalsAlts', 'Li costa davant de rivals alts'],
+      ['canviRitme', 'Canvi de ritme', 'Fre, finta i tir curt', 'No saltis a la primera finta'],
+      [1.96, '#eec09a', 'llarg', '#a8763e', ['cinta']]),
+    j('kessler', 'Walker Kessler', 'KESSLER', 'lakers', 'actuals', 14, [4,1,8,10,9],
+      ['tapLlarg', 'Tapona des de més lluny'],
+      ['noExterior', 'Gairebé no pot tirar de fora'],
+      ['muralla', 'Muralla', '4 segons amb taps enormes', 'Tira de fora o fes-li una finta'],
+      [2.18, '#e9b793', 'curt', '#8a5a2b', ['canell']]),
+    j('wilson', 'Caleb Wilson', 'WILSON', 'bulls', 'actuals', 8, [8,3,8,5,8],
+      ['campObert', 'Accelera molt en camp obert'],
+      ['reaccioLenta', 'Triga a reaccionar en defensa'],
+      ['potencia', 'Esmaixada de potència', 'Esmaixada des de la zona', 'Posa\'t entre ell i la cistella'],
+      [2.08, '#6b3f27', 'afro', '#1d1210', ['cinta']]),
+    j('powell', 'Norman Powell', 'POWELL', 'bulls', 'actuals', 24, [7,9,7,5,4],
+      ['tirRapid', 'Tira molt de pressa quan rep'],
+      ['saltaPoc', 'És fàcil de taponar'],
+      ['ratxa', 'Ratxa', '5 segons amb més zona verda', 'Pressiona\'l de prop'],
+      [1.91, '#75482c', 'trena', '#1d1210', ['barba']]),
+    j('buzelis', 'Matas Buzelis', 'BUZELIS', 'bulls', 'actuals', 14, [7,6,6,6,7],
+      ['tapDarrere', 'Fa taps arribant des de darrere'],
+      ['cap', 'Cap gran especialitat'],
+      ['tapVolada', 'Tap i volada', 'Tap potent i sortida ràpida', 'Fes una finta abans de tirar'],
+      [2.08, '#f0c4a0', 'llarg', '#4a2e1c', []])
+  ];
+})();
+
+BC.fitxa = function (id) {
+  return BC.jugadors.filter(function (f) { return f.id === id; })[0];
+};
+</script>
+  <script>
+// Tecles premudes i mapa de cada jugador.
+window.BC = window.BC || {};
+
+BC.teclat = (function () {
+  const ACCIONS = ['amunt', 'avall', 'esquerra', 'dreta', 'tir', 'finta', 'sup'];
+  const DEFECTE = [
+    { amunt: 'KeyW', avall: 'KeyS', esquerra: 'KeyA', dreta: 'KeyD', tir: 'KeyF', finta: 'KeyG', sup: 'KeyH' },
+    { amunt: 'ArrowUp', avall: 'ArrowDown', esquerra: 'ArrowLeft', dreta: 'ArrowRight', tir: 'KeyK', finta: 'KeyL', sup: 'KeyJ' }
+  ];
+  const premudes = {}, noves = {};
+  let mapes = copia(DEFECTE);
+
+  function copia(m) { return m.map(function (j) { return Object.assign({}, j); }); }
+
+  function carrega() {
+    try {
+      const m = JSON.parse(localStorage.getItem('bc-tecles'));
+      if (m && m.length === 2 && ACCIONS.every(function (a) { return m[0][a] && m[1][a]; })) mapes = m;
+    } catch (e) { /* sense memòria: es fan servir les de sempre */ }
+  }
+  function desa() { try { localStorage.setItem('bc-tecles', JSON.stringify(mapes)); } catch (e) {} }
+
+  // No es pot repetir cap tecla: si ja és d'una altra acció, s'intercanvien.
+  function canvia(j, accio, codi) {
+    if (codi === 'Escape' || codi === 'KeyM') return false;
+    const vell = mapes[j][accio];
+    mapes.forEach(function (m) {
+      ACCIONS.forEach(function (a) { if (m[a] === codi) m[a] = vell; });
+    });
+    mapes[j][accio] = codi;
+    desa();
+    return true;
+  }
+
+  function nom(codi) {
+    const especials = { ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→', Space: 'Espai' };
+    return especials[codi] || codi.replace(/^Key|^Digit/, '').replace('Numpad', 'Núm ');
+  }
+
+  function baixa(codi) { if (!premudes[codi]) noves[codi] = true; premudes[codi] = true; }
+  function puja(codi) { delete premudes[codi]; }
+  function neteja() {
+    Object.keys(premudes).forEach(function (k) { delete premudes[k]; });
+    Object.keys(noves).forEach(function (k) { delete noves[k]; });
+  }
+
+  // Entrada d'un jugador per a un pas del joc. "Nou" vol dir premut des del pas anterior.
+  function entrada(j) {
+    const m = mapes[j];
+    const h = function (a) { return premudes[m[a]] ? 1 : 0; };
+    return {
+      x: h('dreta') - h('esquerra'), y: h('avall') - h('amunt'),
+      tir: !!premudes[m.tir], tirNou: !!noves[m.tir],
+      finta: !!premudes[m.finta], fintaNou: !!noves[m.finta],
+      sup: !!premudes[m.sup], supNou: !!noves[m.sup]
+    };
+  }
+  function fiPas() { Object.keys(noves).forEach(function (k) { delete noves[k]; }); }
+
+  return {
+    ACCIONS: ACCIONS, carrega: carrega, canvia: canvia, nom: nom,
+    baixa: baixa, puja: puja, neteja: neteja, entrada: entrada, fiPas: fiPas,
+    mapes: function () { return mapes; },
+    perDefecte: function () { mapes = copia(DEFECTE); desa(); }
+  };
+})();
+</script>
+  <script>
+// Pilota: gravetat, bots, cèrcol, tauler i tanca.
+window.BC = window.BC || {};
+
+BC.fisica = (function () {
+  const P = BC.ajustos.pista, G = BC.ajustos.joc.gravetat;
+  const R = 0.16;                       // radi de la pilota
+  const MIN_X = -1.3, MAX_X = P.llarg + 1.3, MIN_Y = -0.8, MAX_Y = P.fons + 0.8;
+
+  function cercol(costat) {
+    return { x: costat ? P.llarg - P.cercolX : P.cercolX, y: P.fons / 2, z: P.cercolAlcada };
+  }
+
+  // Velocitat per anar de la posició actual a l'objectiu en T segons.
+  function llanca(b, o, T) {
+    b.vx = (o.x - b.x) / T;
+    b.vy = (o.y - b.y) / T;
+    b.vz = (o.z - b.z + 0.5 * G * T * T) / T;
+  }
+
+  function vola(b, dt) {
+    b.x += b.vx * dt;
+    b.y += b.vy * dt;
+    b.z += b.vz * dt - 0.5 * G * dt * dt;
+    b.vz -= G * dt;
+  }
+
+  function reflecteix(b, nx, ny, nz, rebot) {
+    const v = b.vx * nx + b.vy * ny + b.vz * nz;
+    if (v >= 0) return false;
+    b.vx -= (1 + rebot) * v * nx;
+    b.vy -= (1 + rebot) * v * ny;
+    b.vz -= (1 + rebot) * v * nz;
+    return true;
+  }
+
+  // Pilota solta. Avisa dels cops amb events(tipus).
+  function solta(b, dt, atzar, events) {
+    const abansX = b.x;
+    vola(b, dt);
+    if (b.z < R) {
+      b.z = R;
+      if (b.vz < -1) events('bot');
+      b.vz = b.vz < -0.8 ? -b.vz * 0.72 : 0;
+      b.vx *= 0.97; b.vy *= 0.97;
+    }
+    [0, 1].forEach(function (costat) {
+      const tx = costat ? P.llarg - P.taulerX : P.taulerX;
+      // Tauler
+      if (Math.abs(b.y - P.fons / 2) < P.taulerAmple / 2 && b.z > P.taulerBaix && b.z < P.taulerDalt &&
+          (abansX - tx) * (b.x - tx) <= 0) {
+        b.x = tx + (abansX > tx ? 0.01 : -0.01);
+        b.vx = -b.vx * 0.6;
+        events('cercol');
+      }
+      // Cèrcol: el punt més proper de l'anella
+      const c = cercol(costat);
+      const dx = b.x - c.x, dy = b.y - c.y, d = Math.hypot(dx, dy) || 0.001;
+      const px = c.x + dx / d * P.cercolRadi, py = c.y + dy / d * P.cercolRadi;
+      const ex = b.x - px, ey = b.y - py, ez = b.z - c.z, e = Math.hypot(ex, ey, ez);
+      if (e < R && e > 0.001) {
+        if (reflecteix(b, ex / e, ey / e, ez / e, 0.55)) events('cercol');
+        b.x = px + ex / e * R; b.y = py + ey / e * R; b.z = c.z + ez / e * R;
+      }
+    });
+    // Tanca: la pilota no surt mai
+    if (b.x < MIN_X) { b.x = MIN_X; b.vx = Math.abs(b.vx) * 0.7; }
+    if (b.x > MAX_X) { b.x = MAX_X; b.vx = -Math.abs(b.vx) * 0.7; }
+    if (b.y < MIN_Y) { b.y = MIN_Y; b.vy = Math.abs(b.vy) * 0.7; }
+    if (b.y > MAX_Y) { b.y = MAX_Y; b.vy = -Math.abs(b.vy) * 0.7; }
+    // Si es queda quieta dalt del cèrcol, se l'empeny
+    if (b.z > 2 && Math.hypot(b.vx, b.vy, b.vz) < 0.8) {
+      b.vx += (atzar() - 0.5) * 3; b.vy += (atzar() - 0.5) * 3;
+    }
+  }
+
+  return { R: R, cercol: cercol, llanca: llanca, vola: vola, solta: solta };
+})();
+</script>
+  <script>
+// Distàncies, valor del tir, zona verda i probabilitat.
+window.BC = window.BC || {};
+
+BC.tir = (function () {
+  const P = BC.ajustos.pista, J = BC.ajustos.joc;
+
+  // Cadascú ataca una cistella: el jugador 0 la de la dreta, l'1 la de l'esquerra.
+  function objectiu(i) { return BC.fisica.cercol(i === 0 ? 1 : 0); }
+  function distancia(a, b) { return Math.hypot(a.x - b.x, a.y - b.y); }
+
+  // 1 punt dins la línia (trepitjar-la compta com a dins), 2 des de fora.
+  function valor(i, x, y) {
+    const c = objectiu(i);
+    const enrere = i === 0 ? x > c.x : x < c.x;
+    const d = enrere ? Math.abs(y - c.y) : Math.hypot(x - c.x, y - c.y);
+    return d <= P.linia2Radi + 1e-9 ? 1 : 2;
+  }
+
+  function dinsZona(i, x, y) {
+    const lluny = i === 0 ? P.llarg - x : x;
+    return lluny <= P.zonaLlarg && Math.abs(y - P.fons / 2) <= P.zonaAmple / 2;
+  }
+
+  function estadistica(p, d, punts) {
+    const s = p.fitxa.stats;
+    if (d < 2.5) return s.int;
+    return punts === 2 ? s.ext : (s.int + s.ext) / 2;
+  }
+
+  // Mida de la zona verda (part de la barra).
+  function zonaVerda(p, rival, punts) {
+    const c = objectiu(p.i), d = distancia(p, c);
+    let m = J.verdMin + (J.verdMax - J.verdMin) * (estadistica(p, d, punts) - 1) / 9;
+    if (punts === 2) m *= J.triple.verd;
+    if (d > 6) m *= Math.max(0.4, 1 - (d - 6) * 0.12);
+    const dr = distancia(p, rival);
+    if (dr < J.defensorDistancia) {
+      let perd = 0.5 * (1 - dr / J.defensorDistancia);
+      if (p.fitxa.habilitat.id === 'contraMoneda') perd *= 0.5;
+      m *= 1 - perd;
+      if (p.fitxa.feble.id === 'pressionable') m *= 0.6;
+    }
+    if (p.fitxa.feble.id === 'rivalsAlts' && dr < 2 &&
+        rival.fitxa.aspecte.alcada > p.fitxa.aspecte.alcada + 0.08) m *= 0.7;
+    if (p.fitxa.habilitat.id === 'postFinta' && p.postFinta > 0) m *= 1.4;
+    if (p.fitxa.habilitat.id !== 'frena' && p.velocitat > 3) m *= 0.8;
+    if (p.penalitzat) m *= 0.7;
+    if (p.super.ratxa > 0 && dr >= J.defensorDistancia) m *= 2;
+    const max = p.super.ratxa > 0 ? 0.4 : J.verdMax;
+    return Math.max(punts === 2 ? 0.05 : J.verdMin, Math.min(max, m));
+  }
+
+  function color(barra, mida) {
+    const d = Math.abs(barra - J.verdCentre);
+    if (d <= mida / 2) return 'verd';
+    if (d <= mida / 2 + J.grocMarge) return 'groc';
+    return 'vermell';
+  }
+
+  function probabilitat(p, barra, mida, punts) {
+    let pr = J.encert[color(barra, mida)];
+    const d = distancia(p, objectiu(p.i));
+    if (punts === 2) pr *= J.triple.encert;
+    if (d > 9) pr *= 0.5;
+    if (punts === 2 && p.fitxa.feble.id === 'malTirador') pr *= 0.6;
+    if (d > 5 && p.fitxa.feble.id === 'noExterior') pr *= 0.4;
+    return pr;
+  }
+
+  return {
+    objectiu: objectiu, distancia: distancia, valor: valor, dinsZona: dinsZona,
+    zonaVerda: zonaVerda, color: color, probabilitat: probabilitat
+  };
+})();
+</script>
+  <script>
+// Moviment, estats i accions d'un jugador.
+window.BC = window.BC || {};
+
+BC.jugador = (function () {
+  const P = BC.ajustos.pista, J = BC.ajustos.joc;
+
+  function nou(i, fitxa) {
+    return {
+      i: i, fitxa: fitxa, x: 0, y: 0, z: 0, vx: 0, vy: 0, velocitat: 0,
+      mira: i === 0 ? 1 : -1, estat: 'lliure', t: 0, dur: 0, pas: 0,
+      energia: 0, esperaRobar: 0, cua: null, cuaT: 0, perSobre: false, factor: 1, postFinta: 0, penalitzat: false,
+      corrent: 0, rebuda: 9, quietT: 0, barra: 0, barraDur: J.barra, salt: 0, punts: 1,
+      super: { id: null, ratxa: 0, muralla: 0, turbo: 0, volada: 0 }, stats: { punts: 0, robatoris: 0, taps: 0, rebots: 0, faltes: 0 }
+    };
+  }
+
+  function estat(p, nom, dur) { p.estat = nom; p.t = 0; p.dur = dur || 0; }
+  function alcadaSalt(p) { return 0.5 + 0.06 * p.fitxa.stats.sal; }
+
+  function velocitatMaxima(p, M) {
+    let v = 5.6 + 0.45 * p.fitxa.stats.vel;
+    if (p.fitxa.feble.id === 'defensaLenta' && M.pilota.amo === 1 - p.i) v *= 0.85;
+    if (p.fitxa.habilitat.id === 'campObert' && p.corrent > 0.6) v *= 1.2;
+    if (p.super.turbo > 0) v *= 1.4;
+    if (M.pilota.amo === p.i) v *= 0.94;
+    return v * p.factor;
+  }
+
+  function limita(p) {
+    const m = J.margeFora;
+    p.x = Math.max(-m, Math.min(P.llarg + m, p.x));
+    p.y = Math.max(-0.35, Math.min(P.fons + 0.35, p.y));
+  }
+
+  function mou(p, M, inp, dt) {
+    const n = Math.hypot(inp.x, inp.y) || 1;
+    const max = velocitatMaxima(p, M);
+    const tx = inp.x / n * max, ty = inp.y / n * max * 0.85;
+    const acc = (p.fitxa.feble.id === 'lent' ? 30 : 75) * dt;
+    const dx = tx - p.vx, dy = ty - p.vy, d = Math.hypot(dx, dy);
+    if (d <= acc) { p.vx = tx; p.vy = ty; }
+    else { p.vx += dx / d * acc; p.vy += dy / d * acc; }
+    p.x += p.vx * dt; p.y += p.vy * dt;
+    limita(p);
+    p.velocitat = Math.hypot(p.vx, p.vy);
+    p.pas += p.velocitat * dt;
+    const rival = M.jug[1 - p.i];
+    p.corrent = (p.velocitat > 3 && BC.tir.distancia(p, rival) > 3) ? p.corrent + dt : 0;
+    if (inp.x) p.mira = inp.x > 0 ? 1 : -1;
+  }
+
+  function quiet(p) { p.vx = p.vy = p.velocitat = 0; p.corrent = 0; }
+
+  function comencaTir(p, M, inp) {
+    const c = BC.tir.objectiu(p.i), d = BC.tir.distancia(p, c);
+    const rival = M.jug[1 - p.i];
+    const capCistella = inp.x === (p.i === 0 ? 1 : -1) || (inp.y !== 0 && d < 1.6);
+    p.punts = M.lliures ? 1 : BC.tir.valor(p.i, p.x, p.y);
+    p.mira = c.x > p.x ? 1 : -1;
+    const atac = p.velocitat > 1 && (capCistella || inp.x === (p.i === 0 ? 1 : -1));
+    if (!M.lliures && d < 3.8 && (atac || d < 1.8)) {
+      const esmaixa = d < 3.1 && p.fitxa.stats.sal >= 4;
+      estat(p, 'safata', 0.55);
+      p.esmaix = esmaixa;
+      p.ox = p.x; p.oy = p.y;
+      p.dx = c.x - (c.x > p.x ? 0.45 : -0.45); p.dy = c.y + (p.y - c.y) * 0.3;
+      p.salt = esmaixa ? 1.35 : 0.8;
+      p.perSobre = false;
+      // Si ets prou més alt i el rival és al mig, li fas el mate per damunt
+      const enMig = BC.tir.distancia(rival, c) < BC.tir.distancia(p, c) + 0.3 && BC.tir.distancia(p, rival) < 2.2;
+      if (esmaixa && enMig && p.fitxa.aspecte.alcada >= rival.fitxa.aspecte.alcada + 0.07) {
+        p.perSobre = true;
+        p.salt = 1.75;
+        BC.jugador.estat(rival, 'parat', 0.6);
+        quiet(rival);
+      }
+      p.tirat = false;
+      quiet(p);
+      return;
+    }
+    let dur = J.barra;
+    if (p.punts === 2 && p.fitxa.feble.id === 'extRapid') dur = 0.45;
+    if (p.fitxa.habilitat.id === 'tirRapid' && p.rebuda < 0.8) dur = 0.45;
+    if (p.super.ratxa > 0) dur = 0.45;
+    if (p.fitxa.habilitat.id === 'suspensio') dur = 0.85;
+    estat(p, 'carregant', dur + 0.2);
+    p.barraDur = dur;
+    p.barra = 0;
+    p.salt = M.lliures ? 0.15 : alcadaSalt(p);
+    p.mida = BC.tir.zonaVerda(p, rival, p.punts);
+  }
+
+  function tapona(p, M) {
+    estat(p, 'taponant', 0.52);
+    p.salt = alcadaSalt(p) + (p.super.muralla > 0 ? 0.6 : 0);
+    const rival = M.jug[1 - p.i];
+    p.mira = rival.x >= p.x ? 1 : -1;
+    // S'impulsa cap al rival, per arribar al tap
+    const dx = rival.x - p.x, dy = rival.y - p.y, d = Math.hypot(dx, dy);
+    const v = d > 0.7 && d < 3 ? 4 : 0;
+    p.vx = v ? dx / d * v : p.vx * 0.5; p.vy = v ? dy / d * v : p.vy * 0.5;
+  }
+
+  // Durant el salt es continua avançant una mica.
+  function inercia(p, dt) {
+    p.x += p.vx * dt; p.y += p.vy * dt;
+    const fre = Math.pow(0.04, dt);
+    p.vx *= fre; p.vy *= fre;
+    p.velocitat = Math.hypot(p.vx, p.vy);
+  }
+
+  function finta(p, M) {
+    estat(p, 'finta', 0.35);
+    p.postFinta = 1.5;
+    quiet(p);
+    const rival = M.jug[1 - p.i];
+    if (rival.estat === 'lliure' && BC.tir.distancia(p, rival) < 1.7) {
+      BC.jugador.estat(rival, 'parat', p.fitxa.habilitat.id === 'fintaLlarga' ? 0.55 : 0.18);
+      quiet(rival);
+    }
+    M.event('finta', p);
+  }
+
+  function roba(p, M) {
+    if (p.esperaRobar > 0) return;
+    p.esperaRobar = J.robarEspera;
+    const o = M.jug[1 - p.i];
+    const abast = p.fitxa.habilitat.id === 'robatoriLlarg' ? 1.6 : J.robarDistancia;
+    p.mira = o.x >= p.x ? 1 : -1;
+    const possible = M.pilota.amo === o.i && BC.tir.distancia(p, o) < abast && o.z < 0.2 &&
+      (o.estat === 'lliure' || o.estat === 'carregant' || o.estat === 'parat');
+    if (possible && M.atzar() < J.robarBase + J.robarPerDef * p.fitxa.stats.def) {
+      M.donaPilota(p.i);
+      estat(o, 'parat', 0.45);
+      estat(p, 'robant', 0.2);
+      p.stats.robatoris++;
+      M.carregaEnergia(p, J.energia.robatori);
+      M.event('robatori', p);
+    } else {
+      estat(p, 'parat', J.paratRobatori);
+      quiet(p);
+      if (possible && M.atzar() < J.faltaRobatori) M.falta(p, o, o.estat === 'carregant' ? 'tir' : 'robatori');
+    }
+  }
+
+  function arc(p) { return p.salt * Math.sin(Math.PI * Math.min(1, p.t / p.dur)); }
+
+  function pas(p, M, inp, dt) {
+    p.t += dt;
+    p.rebuda += dt;
+    p.quietT = p.velocitat < 0.5 ? p.quietT + dt : 0;
+    p.esperaRobar = Math.max(0, p.esperaRobar - dt);
+    p.postFinta = Math.max(0, p.postFinta - dt);
+    ['ratxa', 'muralla', 'turbo'].forEach(function (k) { p.super[k] = Math.max(0, p.super[k] - dt); });
+    const amb = M.pilota.amo === p.i;
+
+    if (p.super.volada > 0) {
+      p.super.volada -= dt;
+      if (p.super.volada <= 0 && !p.super.volaOk) { estat(p, 'parat', 0.6); }
+    }
+
+    if (inp.supNou && BC.superatacs.activa(p, M)) return;
+
+    // Si es prem una mica abans d'hora, es fa quan el jugador queda lliure
+    p.cuaT = Math.max(0, p.cuaT - dt);
+    if (p.estat !== 'lliure') {
+      if (inp.tirNou) { p.cua = 'tirNou'; p.cuaT = 0.2; }
+      if (inp.fintaNou) { p.cua = 'fintaNou'; p.cuaT = 0.2; }
+    } else if (p.cuaT > 0) {
+      inp = Object.assign({}, inp); inp[p.cua] = true; p.cuaT = 0;
+    }
+
+    switch (p.estat) {
+      case 'lliure':
+        p.z = 0;
+        mou(p, M, inp, dt);
+        if (inp.tirNou) { if (amb) comencaTir(p, M, inp); else tapona(p, M); }
+        else if (inp.fintaNou) { if (amb) finta(p, M); else roba(p, M); }
+        break;
+      case 'carregant':
+        p.z = arc(p);
+        inercia(p, dt);
+        p.barra = Math.min(1, p.t / p.barraDur);
+        if (!amb) { estat(p, 'aire', p.dur); break; }
+        if (!inp.tir || p.barra >= 1) {
+          const mida = p.mida;
+          M.tira(p, {
+            prob: BC.tir.probabilitat(p, p.barra, mida, p.punts), punts: p.punts,
+            color: BC.tir.color(p.barra, mida)
+          });
+          p.penalitzat = false;
+          p.estat = 'aire';
+        }
+        break;
+      case 'safata': {
+        const k = Math.min(1, p.t / 0.28);
+        p.x = p.ox + (p.dx - p.ox) * k;
+        p.y = p.oy + (p.dy - p.oy) * k;
+        p.z = arc(p);
+        if (!p.tirat && p.t >= 0.23) {
+          p.tirat = true;
+          if (amb) {
+            M.tira(p, {
+              prob: p.esmaix ? 0.96 : 0.7 + 0.025 * p.fitxa.stats.int, blocable: !p.perSobre, punts: p.punts,
+              temps: p.esmaix ? 0.14 : 0.45, esmaix: p.esmaix
+            });
+          }
+        }
+        if (p.t >= p.dur) { p.z = 0; estat(p, 'lliure'); }
+        break;
+      }
+      case 'aire':
+      case 'taponant':
+        p.z = arc(p);
+        inercia(p, dt);
+        if (p.t >= p.dur) {
+          p.z = 0;
+          estat(p, 'lliure');
+        }
+        break;
+      case 'superatac':
+        BC.superatacs.pas(p, M, inp, dt);
+        break;
+      default:            // finta, robant, parat, celebrant
+        p.z = Math.max(0, p.z - 4 * dt);
+        quiet(p);
+        if (p.t >= p.dur) estat(p, 'lliure');
+    }
+    limita(p);
+  }
+
+  return { nou: nou, pas: pas, estat: estat, quiet: quiet, alcadaSalt: alcadaSalt, limita: limita, tapona: tapona };
+})();
+</script>
+  <script>
+// Un bloc per superatac. Tots tenen mig segon d'avís, un límit de temps i una defensa.
+window.BC = window.BC || {};
+
+BC.superatacs = (function () {
+  const J = BC.ajustos.joc, AVIS = J.avisSuper;
+  const T = function () { return BC.tir; };
+  const E = function (p, nom, dur) { BC.jugador.estat(p, nom, dur); };
+
+  const rival = function (p, M) { return M.jug[1 - p.i]; };
+  const dCistella = function (p) { return T().distancia(p, T().objectiu(p.i)); };
+  const amb = function (p, M) { return M.pilota.amo === p.i; };
+  const dRival = function (p, M) { return T().distancia(p, rival(p, M)); };
+
+  // Acaba el superatac amb un salt i un tir.
+  function dispara(p, M, o) {
+    M.tira(p, Object.assign({ punts: T().valor(p.i, p.x, p.y), esSuper: true }, o));
+    const t = p.t;
+    E(p, 'aire', 0.5);
+    p.t = 0.25; p.salt = Math.max(p.z, 0.4) / Math.sin(Math.PI / 2);
+    return t;
+  }
+
+  function cap(p, c) { return c.x > p.x ? 1 : -1; }
+
+  function llisca(p, desti, k) {
+    p.x = p.sx + (desti.x - p.sx) * k;
+    p.y = p.sy + (desti.y - p.sy) * k;
+    BC.jugador.limita(p);
+  }
+
+  // Comença un moviment des d'on és ara.
+  function marca(p, desti) { p.sx = p.x; p.sy = p.y; p.desti = desti; }
+
+  function aProp(p) {
+    const c = T().objectiu(p.i);
+    return { x: c.x - cap(p, c) * 0.6, y: c.y + (p.y - c.y) * 0.25 };
+  }
+
+  // Cert si el rival és entre el jugador i la cistella.
+  function talla(p, M) {
+    const c = T().objectiu(p.i), r = rival(p, M);
+    const vx = c.x - p.x, vy = c.y - p.y, l2 = vx * vx + vy * vy || 1;
+    const k = ((r.x - p.x) * vx + (r.y - p.y) * vy) / l2;
+    return k > 0.1 && k < 1.1 && Math.hypot(r.x - p.x - vx * k, r.y - p.y - vy * k) < 0.8;
+  }
+
+  const tots = {
+    showtime: {
+      pot: function (p, M) { return amb(p, M) && dCistella(p) < 6; },
+      pas: function (p, M, t) {
+        if (p.fase === 0) {                       // la passada sense mirar
+          p.mira = -cap(p, T().objectiu(p.i));
+          if (t > 0.35) {
+            const r = rival(p, M);
+            if (r.velocitat > 1 && r.z < 0.1) { E(r, 'parat', 1); BC.jugador.quiet(r); M.event('enganyat', r); }
+            p.fase = 1; p.t0 = p.t; marca(p, aProp(p));
+          }
+        } else {
+          const k = Math.min(1, (p.t - p.t0) / 0.5);
+          p.mira = cap(p, T().objectiu(p.i));
+          llisca(p, p.desti, k); p.z = 0.9 * k;
+          if (k >= 1) dispara(p, M, { prob: 0.9, temps: 0.4 });
+        }
+      }
+    },
+    skyhook: {
+      pot: function (p, M) { return amb(p, M) && T().dinsZona(p.i, p.x, p.y); },
+      pas: function (p, M, t) {
+        p.z = Math.min(1, t * 4);
+        if (t < 0.25) return;
+        if (!T().dinsZona(p.i, p.x, p.y)) { dispara(p, M, { prob: 0.3 }); return; }
+        dispara(p, M, { prob: dRival(p, M) < 0.9 ? 0.55 : 0.9, alt: 1.3, temps: 0.9, blocable: false });
+      }
+    },
+    mamba: {
+      pot: function (p, M) { const d = dCistella(p); return amb(p, M) && d >= 2 && d <= 5; },
+      pas: function (p, M, t) {
+        if (t < 0.45) { p.mira = Math.floor(t * 14) % 2 ? 1 : -1; return; }
+        p.mira = cap(p, T().objectiu(p.i));
+        p.z = Math.min(1, (t - 0.45) * 3.5);
+        if (t > 0.75) dispara(p, M, { prob: 0.88 });
+      }
+    },
+    fadeaway: {
+      pot: function (p, M) { const d = dCistella(p); return amb(p, M) && d >= 2 && d <= 5; },
+      pas: function (p, M, t) {
+        if (p.fase === 0) {
+          p.fase = 1;
+          p.marcat = dRival(p, M) < 1.1;
+          const c = T().objectiu(p.i);
+          marca(p, { x: p.x - cap(p, c) * 1.4, y: p.y });
+        }
+        const k = Math.min(1, t / 0.4);
+        if (!p.marcat) llisca(p, p.desti, k);
+        p.z = 1.1 * k;
+        if (k >= 1) dispara(p, M, p.marcat ? { prob: 0.35 } : { prob: 0.9, alt: 0.5 });
+      }
+    },
+    contraatac: {
+      pot: function (p, M) { return M.pilota.amo === 1 - p.i && dRival(p, M) < 3; },
+      pas: function (p, M, t) {
+        const r = rival(p, M);
+        if (p.fase === 0) { p.fase = 1; marca(p, { x: r.x - (r.x > p.x ? 0.6 : -0.6), y: r.y }); }
+        llisca(p, p.desti, Math.min(1, t / 0.25));
+        if (t < 0.3) return;
+        const ok = M.pilota.amo === r.i && dRival(p, M) < 2.2 && r.estat !== 'finta' &&
+          r.estat !== 'superatac' && r.z < 0.4;
+        if (ok) {
+          M.donaPilota(p.i); E(r, 'parat', 0.8); p.super.turbo = 3; p.stats.robatoris++;
+          M.event('robatori', p); E(p, 'lliure');
+        } else E(p, 'parat', 0.6);
+      }
+    },
+    cuc: {
+      pot: function (p, M) {
+        const b = M.pilota;
+        return b.estat === 'solta' && b.deTir && T().distancia(p, b) < 4;
+      },
+      pas: function (p, M, t) {
+        const b = M.pilota, r = rival(p, M);
+        if (b.estat !== 'solta') { E(p, 'parat', 0.4); return; }
+        if (p.fase === 0) { p.fase = 1; marca(p, null); }
+        const k = Math.min(1, t / 0.3);
+        llisca(p, b, k); p.z = 1.2 * k;
+        if (k < 1) return;
+        if (T().distancia(r, b) < 1.1) { E(p, 'parat', 0.5); return; }
+        M.donaPilota(p.i); p.stats.rebots++; M.event('rebot', p);
+        if (dCistella(p) < 4.5) dispara(p, M, { prob: 0.85, temps: 0.55 });
+        else E(p, 'lliure');
+      }
+    },
+    stepback: {
+      pot: function (p, M) {
+        const c = T().objectiu(p.i);
+        return amb(p, M) && Math.abs(dCistella(p) - BC.ajustos.pista.linia2Radi) < 1.5 && (c.x - p.x) * cap(p, c) > 0;
+      },
+      pas: function (p, M, t) {
+        if (p.fase === 0) {
+          p.fase = 1;
+          const c = T().objectiu(p.i), d = dCistella(p) || 1;
+          const nova = Math.max(d + 1.3, BC.ajustos.pista.linia2Radi + 0.3);
+          marca(p, { x: c.x + (p.x - c.x) / d * nova, y: c.y + (p.y - c.y) / d * nova });
+        }
+        llisca(p, p.desti, Math.min(1, t / 0.3));
+        BC.jugador.limita(p);
+        if (t > 0.3) p.z = Math.min(0.8, (t - 0.3) * 6);
+        if (t > 0.45) dispara(p, M, { prob: dRival(p, M) < 1.1 ? 0.35 : 0.85 });
+      }
+    },
+    canviRitme: {
+      pot: function (p, M) { return amb(p, M) && dCistella(p) < 6; },
+      pas: function (p, M, t) {
+        const r = rival(p, M);
+        if (p.fase === 0) {                        // la finta
+          p.z = 0;
+          if (r.z > 0.2) p.mossegat = true;
+          if (t > 0.4) { p.fase = 1; p.t0 = p.t; }
+          return;
+        }
+        p.z = Math.min(0.8, (p.t - p.t0) * 5);
+        if (p.t - p.t0 > 0.18) dispara(p, M, p.mossegat ? { prob: 0.95, blocable: false } : { prob: 0.75 });
+      }
+    },
+    muralla: {
+      pot: function (p, M) { return M.pilota.amo !== p.i; },
+      activa: function (p) { p.super.muralla = 4; }
+    },
+    potencia: {
+      pot: function (p, M) { return amb(p, M) && T().dinsZona(p.i, p.x, p.y); },
+      pas: function (p, M, t) {
+        if (p.fase === 0) { p.fase = 1; p.tallat = talla(p, M); marca(p, aProp(p)); }
+        const k = Math.min(1, t / 0.35);
+        if (p.tallat) {
+          p.z = 0.9 * k;
+          if (k >= 1) dispara(p, M, { prob: 0.3 });
+          return;
+        }
+        llisca(p, p.desti, k); p.z = 1.4 * Math.sin(k * Math.PI / 2);
+        if (k >= 1) dispara(p, M, { prob: 0.95, temps: 0.14, blocable: false, esmaix: true });
+      }
+    },
+    ratxa: {
+      pot: function (p, M) {
+        return amb(p, M) && (p.i === 0 ? p.x > BC.ajustos.pista.llarg / 2 : p.x < BC.ajustos.pista.llarg / 2);
+      },
+      activa: function (p) { p.super.ratxa = 5; }
+    },
+    tapVolada: {
+      pot: function (p, M) {
+        const r = rival(p, M);
+        return M.pilota.amo === r.i && dRival(p, M) < 3 &&
+          (r.estat === 'carregant' || r.estat === 'safata' || r.estat === 'finta' || r.estat === 'superatac');
+      },
+      activa: function (p) { p.super.volada = 1.1; p.super.volaOk = false; }
+    }
+  };
+
+  function activa(p, M) {
+    const s = tots[p.fitxa.superatac.id];
+    if (p.energia < 100 || p.estat !== 'lliure' || M.fase !== 'joc' || !s.pot(p, M)) return false;
+    p.energia = 0;
+    M.event('super', p);
+    E(p, 'superatac', 3);
+    p.fase = 0; p.mossegat = false; p.z = 0;
+    BC.jugador.quiet(p);
+    if (s.activa) s.activa(p, M);
+    return true;
+  }
+
+  function pas(p, M) {
+    const s = tots[p.fitxa.superatac.id];
+    if (p.t < AVIS) return;
+    if (!s.pas) { E(p, 'lliure'); return; }
+    // Els que necessiten la pilota fallen si l'han perduda
+    const id = p.fitxa.superatac.id;
+    if (id !== 'contraatac' && id !== 'cuc' && M.pilota.amo !== p.i) { E(p, 'parat', 0.5); return; }
+    if (p.t > p.dur) { E(p, 'lliure'); return; }
+    s.pas(p, M, p.t - AVIS);
+  }
+
+  return { activa: activa, pas: pas, tots: tots };
+})();
+</script>
+  <script>
+// Regles: punts, possessió, rellotge, tirs, taps i rebots.
+window.BC = window.BC || {};
+
+BC.partit = (function () {
+  const P = BC.ajustos.pista, J = BC.ajustos.joc;
+
+  function nou(fitxa1, fitxa2, opcions) {
+    const o = opcions || {};
+    const M = {
+      jug: [BC.jugador.nou(0, fitxa1), BC.jugador.nou(1, fitxa2)],
+      pilota: { x: 0, y: 0, z: 1, vx: 0, vy: 0, vz: 0, estat: 'mans', amo: 0, t: 0, deTir: false },
+      punts: [0, 0], rellotge: J.rellotge, fase: 'compte', tFase: 0, guanyador: null,
+      possessio: 0, events: [], lliures: null, sacseig: [0, 0], temps: 0,
+      atzar: o.atzar || Math.random
+    };
+    M.event = function (tipus, p, extra) { M.events.push({ tipus: tipus, p: p, extra: extra }); };
+    M.donaPilota = function (i) { donaPilota(M, i); };
+    M.carregaEnergia = function (p, q) { carregaEnergia(p, q); };
+    M.tira = function (p, op) { tira(M, p, op); };
+    M.falta = function (autor, victima, tipus) { falta(M, autor, victima, tipus); };
+    saca(M, o.primera != null ? o.primera : (M.atzar() < 0.5 ? 0 : 1), 1);
+    return M;
+  }
+
+  function carregaEnergia(p, q) {
+    if (p.estat === 'superatac' || p.super.ratxa > 0 || p.super.muralla > 0 || p.super.turbo > 0) return;
+    p.energia = Math.min(100, p.energia + q);
+  }
+
+  function donaPilota(M, i) {
+    const p = M.jug[i];
+    if (M.possessio !== i) {
+      M.possessio = i;
+      M.rellotge = J.rellotge;
+      const r = M.jug[1 - i];
+      if (r.fitxa.feble.id === 'reaccioLenta' && r.estat === 'lliure') BC.jugador.estat(r, 'parat', 0.35);
+    }
+    M.pilota.estat = 'mans';
+    M.pilota.amo = i;
+    M.pilota.ultim = i;
+    M.pilota.deTir = false;
+    p.rebuda = 0;
+  }
+
+  // Treu el jugador i: des de sota la seva cistella, o des de la banda més propera a "lloc".
+  function saca(M, i, espera, lloc) {
+    M.lliures = null;
+    M.jug.forEach(function (p) {
+      const meu = p.i === i;
+      let x = i === 0 ? (meu ? 2 : 8) : (meu ? P.llarg - 2 : P.llarg - 8);
+      let y = P.fons / 2 + (meu ? 0 : 0.4);
+      if (lloc) {
+        x = Math.max(2, Math.min(P.llarg - 2, lloc.x));
+        y = lloc.y < P.fons / 2 ? 0.5 : P.fons - 0.5;
+        if (!meu) y += y < P.fons / 2 ? 2.2 : -2.2;
+      }
+      p.x = x; p.y = y; p.z = 0;
+      p.mira = p.i === 0 ? 1 : -1;
+      p.super.muralla = p.super.ratxa = p.super.turbo = p.super.volada = 0;
+      BC.jugador.quiet(p);
+      BC.jugador.estat(p, 'lliure');
+    });
+    M.possessio = i;
+    donaPilota(M, i);
+    M.rellotge = J.rellotge;
+    M.fase = 'compte';
+    M.tFase = espera;
+    enMans(M);
+  }
+
+  function tira(M, p, o) {
+    const b = M.pilota, c = BC.tir.objectiu(p.i);
+    const alt = p.fitxa.aspecte.alcada;
+    b.x = p.x + p.mira * 0.3; b.y = p.y; b.z = p.z + alt * 1.15 + (o.alt || 0);
+    b.ultim = p.i;
+    b.lliure = !!M.lliures;
+    b.faltaDe = null;
+    const def = M.jug[1 - p.i];
+    if (!M.lliures && b.blocable !== false && o.blocable !== false && def.estat === 'taponant' && def.z > 0.1 && BC.tir.distancia(p, def) < 0.85 &&
+        M.atzar() < J.faltaTap) b.faltaDe = def.i;
+    const d = BC.tir.distancia(b, c);
+    b.T = o.temps || 0.55 + d * 0.042;
+    b.encert = M.atzar() < o.prob;
+    b.punts = o.punts;
+    b.tirador = p.i;
+    b.blocable = o.blocable !== false;
+    b.tapProvat = false;
+    b.esmaix = !!o.esmaix;
+    let desti = c;
+    if (!b.encert) {
+      const a = M.atzar() * Math.PI * 2;
+      desti = { x: c.x + Math.cos(a) * 0.45, y: c.y + Math.sin(a) * 0.45, z: c.z + 0.1 };
+    }
+    BC.fisica.llanca(b, desti, b.T);
+    b.estat = 'vol';
+    b.amo = null;
+    b.t = 0;
+    M.event('tir', p, o.color);
+
+    const r = M.jug[1 - p.i];
+    if (r.super.volada > 0 && BC.tir.distancia(p, r) < 3.5) {
+      r.super.volaOk = true; r.super.volada = 0; r.super.turbo = 2.5;
+      tapona(M, r, true);
+    }
+  }
+
+  // Prova de tapar: el braç ha d'arribar a la pilota quan surt o puja.
+  function provaTap(M) {
+    const b = M.pilota;
+    if (!b.blocable || b.tapProvat || b.t > 0.45) return;
+    const d = M.jug[1 - b.tirador], s = M.jug[b.tirador];
+    if (d.estat !== 'taponant' || d.z < 0.05) return;
+    const c = BC.tir.objectiu(s.i);
+    const muralla = d.super.muralla > 0 && BC.tir.distancia(s, c) <= 5;
+    let abast = 1.8;
+    if (d.fitxa.habilitat.id === 'tapLlarg') abast += 0.5;
+    if (d.fitxa.habilitat.id === 'tapDarrere' && BC.tir.distancia(d, c) > BC.tir.distancia(s, c)) abast += 0.6;
+    if (muralla) abast = 2.6;
+    const ma = d.z + d.fitxa.aspecte.alcada * 1.25 + 0.6 + (muralla ? 0.8 : 0);
+    if (Math.hypot(d.x - b.x, d.y - b.y) > abast || ma < b.z) return;
+    b.tapProvat = true;
+    let prob = J.tapBase + J.tapPerDef * d.fitxa.stats.def;
+    if (s.fitxa.habilitat.id === 'tirAlt' && BC.tir.distancia(s, c) < 3) prob *= 0.4;
+    if (s.fitxa.feble.id === 'saltaPoc') prob += 0.25;
+    if (muralla || M.atzar() < prob) tapona(M, d);
+  }
+
+  function tapona(M, d, volada) {
+    const b = M.pilota;
+    d.stats.taps++;
+    carregaEnergia(d, J.energia.tap);
+    M.event('tap', d);
+    if (volada) { BC.jugador.estat(d, 'lliure'); d.z = 0; donaPilota(M, d.i); return; }
+    b.estat = 'solta';
+    b.deTir = false;
+    b.faltaDe = null;           // tap net
+    b.ultim = d.i;
+    b.t = 0;
+    b.vx = (d.i === 0 ? 1 : -1) * (2 + M.atzar() * 3);
+    b.vy = (M.atzar() - 0.5) * 4;
+    b.vz = 1 + M.atzar() * 2;
+  }
+
+  function anota(M, p, q) {
+    M.punts[p.i] += q;
+    p.stats.punts += q;
+    M.sacseig[p.i === 0 ? 1 : 0] = 1;
+    M.event('cistella', p, q);
+    if (M.punts[p.i] < J.punts) return false;
+    M.fase = 'final';
+    M.lliures = null;
+    M.guanyador = p.i;
+    BC.jugador.estat(p, 'celebrant', 9999);
+    M.event('final', p);
+    return true;
+  }
+
+  // Col·loca els jugadors per a un tir lliure.
+  function posaLliure(M) {
+    const i = M.lliures.i;
+    M.jug.forEach(function (p) {
+      const meu = p.i === i;
+      const lluny = P.zonaLlarg + (meu ? 0 : 1.6);
+      p.x = i === 0 ? P.llarg - lluny : lluny;
+      p.y = P.fons / 2 + (meu ? 0 : 3);
+      p.z = 0;
+      p.mira = i === 0 ? 1 : -1;
+      BC.jugador.quiet(p);
+      BC.jugador.estat(p, 'lliure');
+    });
+    donaPilota(M, i);
+    M.rellotge = J.rellotge;
+    M.fase = 'compte';
+    M.tFase = 0.6;
+    enMans(M);
+  }
+
+  function falta(M, autor, victima, tipus, n) {
+    if (M.fase !== 'joc') return;
+    autor.stats.faltes++;
+    M.event('falta', autor, tipus);
+    if (tipus === 'tir') {
+      const q = n || BC.tir.valor(victima.i, victima.x, victima.y);
+      M.lliures = { i: victima.i, n: q };
+      M.pilota.estat = 'cistella';
+      M.pilota.amo = null;
+      M.pilota.vx = M.pilota.vy = M.pilota.vz = 0;
+      M.fase = 'cistella';
+      M.tFase = 0.9;
+    } else saca(M, victima.i, 0.8, victima);
+  }
+
+  function fora(M, culpable) {
+    M.event('fora', M.jug[culpable]);
+    saca(M, 1 - culpable, 0.8, { x: M.pilota.x, y: M.pilota.y });
+  }
+
+  // Què passa després d'un tir lliure.
+  function acabaLliure(M, encert) {
+    const b = M.pilota, p = M.jug[b.tirador];
+    M.lliures.n--;
+    if (encert && anota(M, p, 1)) return;
+    if (M.lliures.n > 0) { M.fase = 'cistella'; M.tFase = 0.8; }
+    else if (encert) { M.lliures = null; M.fase = 'cistella'; M.tFase = 0.8; }
+    else M.lliures = null;      // l'últim fallat es disputa
+  }
+
+  function cistella(M) {
+    const b = M.pilota, i = b.tirador, p = M.jug[i], r = M.jug[1 - i];
+    b.estat = 'cistella';
+    const c = BC.tir.objectiu(i);
+    b.x = c.x; b.y = c.y; b.z = c.z - 0.1; b.vx = b.vy = 0; b.vz = -2;
+    if (b.lliure) { acabaLliure(M, true); return; }
+    carregaEnergia(p, J.energia.cistella);
+    carregaEnergia(r, J.energia.encaixar);
+    if (b.esmaix) M.event('esmaixada', p);
+    if (anota(M, p, b.punts)) return;
+    if (b.faltaDe != null) falta(M, r, p, 'tir', 1);       // cistella i falta: un tir lliure
+    else { M.fase = 'cistella'; M.tFase = 0.8; }
+  }
+
+  function falla(M) {
+    const b = M.pilota, c = BC.tir.objectiu(b.tirador), dir = b.tirador === 0 ? -1 : 1;
+    b.estat = 'solta';
+    b.deTir = true;
+    b.t = 0;
+    b.vx = dir * (0.3 + M.atzar() * 2.8);
+    b.vy = (M.atzar() - 0.5) * 4;
+    b.vz = 2 + M.atzar() * 1.8;
+    b.z = c.z + 0.2;
+    M.jug[b.tirador].penalitzat = M.jug[b.tirador].fitxa.feble.id === 'ratxaDolenta';
+    M.rellotge = J.rellotge;
+    M.event('cercol', M.jug[b.tirador]);
+    if (b.lliure) {
+      acabaLliure(M, false);
+      if (M.lliures) b.estat = 'cistella';
+    } else if (b.faltaDe != null) falta(M, M.jug[b.faltaDe], M.jug[b.tirador], 'tir', b.punts);
+  }
+
+  function rebot(M) {
+    const b = M.pilota;
+    if (b.t < 0.18) return;
+    let millor = null, md = 1e9;
+    M.jug.forEach(function (p) {
+      if (p.estat !== 'lliure' && p.estat !== 'aire' && p.estat !== 'taponant' && p.estat !== 'robant') return;
+      const bo = p.fitxa.habilitat.id === 'rebotejador';
+      const d = Math.hypot(p.x - b.x, p.y - b.y);
+      const ma = p.z + p.fitxa.aspecte.alcada * 1.2 + (bo ? 0.5 : 0);
+      const dEfectiva = d - (bo ? 0.5 : 0);
+      if (d < (bo ? 1.3 : 0.8) && b.z < ma && dEfectiva < md) { millor = p; md = dEfectiva; }
+    });
+    if (!millor) return;
+    const deTir = b.deTir;
+    donaPilota(M, millor.i);
+    if (deTir) {
+      millor.stats.rebots++;
+      carregaEnergia(millor, J.energia.rebot);
+      M.event('rebot', millor);
+    }
+  }
+
+  function enMans(M) {
+    const b = M.pilota, p = M.jug[b.amo];
+    const alt = p.fitxa.aspecte.alcada;
+    b.y = p.y + 0.05;
+    if (p.estat === 'carregant' || p.estat === 'safata' || p.estat === 'aire' || p.estat === 'superatac') {
+      b.x = p.x + p.mira * 0.3; b.z = p.z + alt * 1.1;
+    } else if (p.estat === 'finta') {
+      b.x = p.x + p.mira * 0.35; b.z = alt * (p.t < 0.18 ? 1.05 : 0.6);
+    } else {                                       // bot
+      const abans = b.z;
+      b.x = p.x + p.mira * 0.55;
+      b.z = BC.fisica.R + Math.abs(Math.sin(M.temps * 7)) * 0.85;
+      if (abans > 0.32 && b.z <= 0.32 && M.fase === 'joc') M.event('bot', p);
+    }
+  }
+
+  // Falta en atac: entrar corrent contra un defensor plantat.
+  function carrega(M) {
+    const b = M.pilota;
+    if (b.estat !== 'mans') return;
+    const h = M.jug[b.amo], d = M.jug[1 - b.amo];
+    if (h.estat !== 'lliure' || d.estat !== 'lliure' || d.quietT < 0.45 || h.velocitat < 6) return;
+    const dx = d.x - h.x, dy = d.y - h.y, dist = Math.hypot(dx, dy);
+    if (dist < 0.78 && (h.vx * dx + h.vy * dy) / (h.velocitat * (dist || 1)) > 0.85) falta(M, h, d, 'atac');
+  }
+
+  function foraDeLinies(o) { return o.x < 0 || o.x > P.llarg || o.y < 0 || o.y > P.fons; }
+
+  function separa(M) {
+    const a = M.jug[0], c = M.jug[1];
+    if (a.z > 0.5 || c.z > 0.5) return;
+    const dx = c.x - a.x, dy = c.y - a.y, d = Math.hypot(dx, dy), min = 0.75;
+    if (d >= min) return;
+    const nx = d ? dx / d : 1, ny = d ? dy / d : 0, falta = min - d;
+    // Qui fa un superatac pot ser empès, però no empeny
+    const ka = c.estat === 'superatac' ? 0 : a.estat === 'superatac' ? 1 : 0.5;
+    a.x -= nx * falta * ka; a.y -= ny * falta * ka;
+    c.x += nx * falta * (1 - ka); c.y += ny * falta * (1 - ka);
+    BC.jugador.limita(a); BC.jugador.limita(c);
+  }
+
+  const RES = { x: 0, y: 0, tir: false, tirNou: false, finta: false, fintaNou: false, sup: false, supNou: false };
+
+  function pas(M, entrades, dt) {
+    M.temps += dt;
+    M.sacseig[0] = Math.max(0, M.sacseig[0] - dt * 1.6);
+    M.sacseig[1] = Math.max(0, M.sacseig[1] - dt * 1.6);
+    const b = M.pilota;
+    b.t += dt;
+
+    if (M.fase === 'compte') {
+      M.tFase -= dt;
+      if (M.tFase <= 0) { M.fase = 'joc'; M.event('xiulet'); }
+      enMans(M);
+      return;
+    }
+    if (M.fase === 'cistella' || M.fase === 'final') {
+      if (b.estat === 'cistella' && b.z > BC.fisica.R) BC.fisica.solta(b, dt, M.atzar, function (e) { M.event(e); });
+      M.jug.forEach(function (p) {
+        p.t += dt;
+        if (p.estat !== 'celebrant') p.z = Math.max(0, p.z - 3 * dt);
+        BC.jugador.quiet(p);
+      });
+      if (M.fase === 'cistella') {
+        M.tFase -= dt;
+        if (M.tFase <= 0) {
+          if (M.lliures && M.lliures.n > 0) posaLliure(M); else saca(M, 1 - b.tirador, 0.35);
+        }
+      }
+      return;
+    }
+
+    M.jug.forEach(function (p) {
+      let e = entrades[p.i] || RES;
+      if (M.lliures) e = p.i === M.lliures.i ? Object.assign({}, RES, { tir: e.tir, tirNou: e.tirNou }) : RES;
+      BC.jugador.pas(p, M, e, dt);
+    });
+    if (M.fase !== 'joc') return;
+    if (!M.lliures) {
+      carrega(M);
+      if (M.fase !== 'joc') return;
+      separa(M);
+      if (b.estat === 'mans') {
+        const h = M.jug[b.amo];
+        if ((h.estat === 'lliure' || h.estat === 'finta') && h.z < 0.05 && foraDeLinies(h)) { fora(M, h.i); return; }
+      }
+    }
+
+    if (b.estat === 'mans') {
+      enMans(M);
+    } else if (b.estat === 'vol') {
+      BC.fisica.vola(b, dt);
+      provaTap(M);
+      if (b.estat === 'vol' && b.t >= b.T) { if (b.encert) cistella(M); else falla(M); }
+    } else if (b.estat === 'solta') {
+      BC.fisica.solta(b, dt, M.atzar, function (e) { M.event(e); });
+      rebot(M);
+      if (b.estat === 'solta' && b.z <= BC.fisica.R + 0.01 && foraDeLinies(b)) { fora(M, b.ultim || 0); return; }
+    }
+
+    if (M.fase === 'joc' && b.estat !== 'vol' && !M.lliures) {
+      M.rellotge -= dt;
+      if (M.rellotge <= 0) {
+        M.event('botzina', M.jug[M.possessio]);
+        saca(M, 1 - M.possessio, 1);
+      }
+    }
+  }
+
+  return { nou: nou, pas: pas, saca: saca, donaPilota: donaPilota };
+})();
+</script>
+  <script>
+// Rival controlat per l'ordinador: torna una entrada com la del teclat.
+window.BC = window.BC || {};
+
+BC.ia = (function () {
+  // factor: velocitat; error: imprecisió amb la barra; tap i robar: ganes de defensar.
+  const NIVELLS = {
+    entrena: { factor: 1, error: 0, tap: 0, robar: 0, quieta: true },
+    facil:   { factor: 0.75, error: 0.18, tap: 0.25, robar: 0.15 },
+    normal:  { factor: 0.88, error: 0.09, tap: 0.55, robar: 0.4 },
+    dificil: { factor: 1, error: 0.03, tap: 0.85, robar: 0.8 }
+  };
+
+  function nova(nivell, atzar) {
+    return { n: NIVELLS[nivell] || NIVELLS.normal, atzar: atzar || Math.random,
+             objectiu: 0.72, pensa: 0, tapat: false, lloc: 0 };
+  }
+
+  function cap(e, p, x, y) {
+    e.x = Math.abs(x - p.x) > 0.3 ? Math.sign(x - p.x) : 0;
+    e.y = Math.abs(y - p.y) > 0.3 ? Math.sign(y - p.y) : 0;
+  }
+
+  function entrada(ia, M, i, dt) {
+    const e = { x: 0, y: 0, tir: false, tirNou: false, finta: false, fintaNou: false, sup: false, supNou: false };
+    const p = M.jug[i], r = M.jug[1 - i], b = M.pilota, n = ia.n, atzar = ia.atzar;
+    p.factor = n.factor;
+    if (M.fase !== 'joc') return e;
+    const apuntar = function () { ia.objectiu = 0.72 + (atzar() - 0.5) * 2 * n.error; };
+
+    if (p.estat === 'carregant') {                 // deixa anar quan la barra és al punt
+      e.tir = p.barra < ia.objectiu;
+      return e;
+    }
+    if (n.quieta) {
+      // Entrenament: el rival no juga; si recull la pilota, la torna.
+      if (b.amo === i) M.donaPilota(1 - i);
+      return e;
+    }
+    ia.pensa -= dt;
+    const decideix = ia.pensa <= 0;
+    if (decideix) { ia.pensa = 0.2; ia.lloc = (atzar() - 0.5) * 5; }
+
+    if (p.energia >= 100 && decideix && atzar() < 0.5) e.supNou = true;
+
+    if (b.amo === i) {
+      if (M.lliures) { if (p.estat === 'lliure') { e.tirNou = e.tir = true; apuntar(); } return e; }
+      const c = BC.tir.objectiu(i), d = BC.tir.distancia(p, c), dr = BC.tir.distancia(p, r);
+      cap(e, p, c.x, c.y + ia.lloc * Math.min(1, d / 6));
+      // Si té el defensor al davant, l'esquiva pel costat
+      const davant = (r.x - p.x) * (c.x - p.x) > 0 && dr < 1.8;
+      if (davant) e.y = r.y > BC.ajustos.pista.fons / 2 ? -1 : 1;
+      const tira = function () { e.tirNou = e.tir = true; apuntar(); };
+      if (d < 3.4 && p.velocitat > 1) { e.x = i === 0 ? 1 : -1; tira(); }          // mate o safata
+      else if (M.rellotge < 2.5) tira();
+      else if (decideix && d < 7 && dr > 2 && atzar() < (d < 5 ? 0.35 : 0.12)) tira();
+      else if (decideix && dr < 1.4 && atzar() < 0.15) e.fintaNou = true;
+      return e;
+    }
+
+    if (b.amo === null) {                          // pilota solta
+      cap(e, p, b.x, b.y);
+      return e;
+    }
+
+    // Defensa: entre el rival i la cistella que ataca
+    const c = BC.tir.objectiu(r.i);
+    const dx = c.x - r.x, dy = c.y - r.y, d = Math.hypot(dx, dy) || 1;
+    cap(e, p, r.x + dx / d * 1.1, r.y + dy / d * 1.1);
+    const dr = BC.tir.distancia(p, r);
+    const tirant = r.estat === 'carregant' || r.estat === 'safata';
+    if (!tirant) ia.tapat = false;
+    else if (!ia.tapat && dr < 2.6 && (r.estat === 'safata' ? r.t > 0.08 : r.barra > 0.5)) {
+      ia.tapat = true;                              // ho decideix un sol cop per tir
+      if (atzar() < n.tap) e.tirNou = e.tir = true;
+    }
+    if (decideix && !tirant && dr < 1.1 && atzar() < n.robar * 0.35) e.fintaNou = true;
+    return e;
+  }
+
+  return { nova: nova, entrada: entrada, NIVELLS: NIVELLS };
+})();
+</script>
+  <script>
+// Fons, asfalt, línies i cistelles. Només dibuixa: no canvia res del partit.
+// Es dibuixa en un espai lògic de 1600 x 900 que s'ajusta a la finestra.
+window.BC = window.BC || {};
+
+BC.pista = (function () {
+  const P = BC.ajustos.pista;
+  const AMPLE = 1600, ALT = 900;
+  const UNITAT = 66;              // punts per metre a primer terme
+  const Y_FONS = 462, Y_DAVANT = 842;
+  const ESCALA_FONS = 0.95;       // gairebé sense perspectiva
+  const TINTA = '#1d1230';
+  const LINIA = '#fff6df';
+
+  // Passa de metres (x, y de fons, z d'alçada) a punts de pantalla.
+  function projecta(x, y, z) {
+    const t = y / P.fons;
+    const e = ESCALA_FONS + (1 - ESCALA_FONS) * t;
+    return {
+      x: AMPLE / 2 + (x - P.llarg / 2) * UNITAT * e,
+      y: Y_FONS + (Y_DAVANT - Y_FONS) * t - (z || 0) * UNITAT * e,
+      e: e
+    };
+  }
+
+  // Atzar repetible: la pista és sempre igual.
+  function atzar(llavor) {
+    let a = llavor >>> 0;
+    return function () {
+      a = (a + 0x6D2B79F5) >>> 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  function cami(ctx, punts, tancat) {
+    ctx.beginPath();
+    punts.forEach(function (p, i) {
+      if (i) ctx.lineTo(p.x, p.y); else ctx.moveTo(p.x, p.y);
+    });
+    if (tancat) ctx.closePath();
+  }
+
+  function forma(ctx, punts, farciment, gruix, contorn) {
+    cami(ctx, punts, true);
+    if (farciment) { ctx.fillStyle = farciment; ctx.fill(); }
+    if (gruix) { ctx.lineWidth = gruix; ctx.strokeStyle = contorn || TINTA; ctx.stroke(); }
+  }
+
+  function tra(ctx, punts, gruix, color) {
+    cami(ctx, punts, false);
+    ctx.lineWidth = gruix;
+    ctx.strokeStyle = color;
+    ctx.stroke();
+  }
+
+  function caixa(ctx, x, y, w, h, farciment, gruix) {
+    ctx.fillStyle = farciment;
+    ctx.fillRect(x, y, w, h);
+    if (gruix) { ctx.lineWidth = gruix; ctx.strokeStyle = TINTA; ctx.strokeRect(x, y, w, h); }
+  }
+
+  function punt(x, y) { return { x: x, y: y }; }
+  function terra(x, y) { return projecta(x, y, 0); }
+
+  // Arc a terra, amb els angles sobre el pla (x, y).
+  function arc(cx, cy, r, a0, a1) {
+    const punts = [];
+    for (let i = 0; i <= 48; i++) {
+      const a = a0 + (a1 - a0) * i / 48;
+      punts.push(terra(cx + Math.cos(a) * r, cy + Math.sin(a) * r));
+    }
+    return punts;
+  }
+
+  // ---------- Cel i edificis ----------
+
+  function cel(ctx, v) {
+    const g = ctx.createLinearGradient(0, 0, 0, 420);
+    g.addColorStop(0, '#2b1b4e');
+    g.addColorStop(0.45, '#8c2f7a');
+    g.addColorStop(0.75, '#f2546b');
+    g.addColorStop(1, '#ffb347');
+    ctx.fillStyle = g;
+    ctx.fillRect(v.x0, v.y0, v.x1 - v.x0, v.y1 - v.y0);
+
+    const r = atzar(5);
+    ctx.fillStyle = '#ffe9c9';
+    for (let i = 0; i < 90; i++) {
+      const x = v.x0 + r() * (v.x1 - v.x0);
+      const y = v.y0 + r() * (110 - v.y0);
+      ctx.beginPath();
+      ctx.arc(x, y, 1 + r() * 2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Sol de recreativa, amb franges
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(800, 190, 105, 0, Math.PI * 2);
+    ctx.clip();
+    const s = ctx.createLinearGradient(0, 85, 0, 295);
+    s.addColorStop(0, '#fff275');
+    s.addColorStop(1, '#ff7a3d');
+    ctx.fillStyle = s;
+    ctx.fillRect(690, 80, 220, 220);
+    ctx.fillStyle = '#c23f74';
+    for (let i = 0; i < 5; i++) ctx.fillRect(690, 180 + i * 19, 220, 3 + i * 1.8);
+    ctx.restore();
+  }
+
+  function filaEdificis(ctx, v, llavor, colors, base, altMin, altMax, finestres) {
+    const r = atzar(llavor);
+    let x = -900;
+    while (x < 2500) {
+      const w = 95 + r() * 110;
+      const h = altMin + r() * (altMax - altMin);
+      const color = colors[Math.floor(r() * colors.length)];
+      const coronament = r();
+      if (x + w > v.x0 && x < v.x1) {
+        const y = base - h;
+        if (coronament < 0.3) {          // dipòsit d'aigua
+          tra(ctx, [punt(x + 30, y), punt(x + 36, y - 30)], 5, TINTA);
+          tra(ctx, [punt(x + 66, y), punt(x + 60, y - 30)], 5, TINTA);
+          caixa(ctx, x + 24, y - 62, 48, 34, color, 4);
+          forma(ctx, [punt(x + 20, y - 62), punt(x + 48, y - 82), punt(x + 76, y - 62)], color, 4);
+        } else if (coronament < 0.6) {   // antena
+          tra(ctx, [punt(x + w / 2, y), punt(x + w / 2, y - 44)], 4, TINTA);
+          tra(ctx, [punt(x + w / 2 - 14, y - 34), punt(x + w / 2 + 14, y - 34)], 4, TINTA);
+        }
+        caixa(ctx, x, y, w, h, color, 5);
+        caixa(ctx, x - 4, y - 10, w + 8, 12, color, 4);
+      }
+      // Les finestres sempre consumeixen atzar, així no canvien en redimensionar.
+      if (finestres) {
+        for (let fy = base - h + 18; fy < base - 40; fy += 34) {
+          for (let fx = x + 16; fx + 18 < x + w - 8; fx += 34) {
+            const llum = r();
+            if (x + w > v.x0 && x < v.x1) {
+              caixa(ctx, fx, fy, 18, 22, llum < 0.35 ? '#ffd94a' : '#2b1b4e', 3);
+            }
+          }
+        }
+      }
+      x += w + 4;
+    }
+  }
+
+  // ---------- Mur, grafits i tanca ----------
+
+  function mur(ctx, v) {
+    const dalt = 318, baix = 440;
+    const w = v.x1 - v.x0;
+    caixa(ctx, v.x0, dalt, w, baix - dalt, '#b4524a');
+    const r = atzar(11);
+    ctx.strokeStyle = '#7d3140';
+    ctx.lineWidth = 2.5;
+    for (let fila = 0, y = dalt; y < baix; y += 17, fila++) {
+      tra(ctx, [punt(v.x0, y), punt(v.x1, y)], 2.5, '#7d3140');
+      for (let x = -900 + (fila % 2) * 22; x < 2500; x += 44) {
+        const clar = r();
+        if (x + 44 < v.x0 || x > v.x1) continue;
+        if (clar < 0.12) caixa(ctx, x + 1.5, y + 1.5, 41, 14, '#c9685a');
+        tra(ctx, [punt(x, y), punt(x, y + 17)], 2.5, '#7d3140');
+      }
+    }
+    caixa(ctx, v.x0 - 10, dalt - 12, w + 20, 14, '#e8d5b5', 4);
+  }
+
+  function grafit(ctx, text, x, y, mida, gir, color, vora) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(gir);
+    ctx.font = 'italic ' + mida + 'px Impact, "Arial Black", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.lineJoin = 'round';
+    ctx.lineWidth = 16;
+    ctx.strokeStyle = TINTA;
+    ctx.strokeText(text, 6, 6);
+    ctx.strokeText(text, 0, 0);
+    ctx.lineWidth = 6;
+    ctx.strokeStyle = vora;
+    ctx.strokeText(text, 0, 0);
+    ctx.fillStyle = color;
+    ctx.fillText(text, 0, 0);
+    ctx.restore();
+  }
+
+  function estrella(ctx, x, y, radi, color) {
+    const punts = [];
+    for (let i = 0; i < 10; i++) {
+      const a = -Math.PI / 2 + i * Math.PI / 5;
+      const d = i % 2 ? radi * 0.45 : radi;
+      punts.push(punt(x + Math.cos(a) * d, y + Math.sin(a) * d));
+    }
+    forma(ctx, punts, color, 4);
+  }
+
+  function grafits(ctx) {
+    grafit(ctx, 'EL BARRI', 390, 372, 66, -0.05, '#38e1ff', '#ffffff');
+    grafit(ctx, '1 VS 1', 800, 368, 74, 0.03, '#ffe13d', '#ff3d81');
+    grafit(ctx, 'A 21!', 1205, 374, 66, -0.04, '#8dff5a', '#ffffff');
+    estrella(ctx, 215, 362, 30, '#ff3d81');
+    estrella(ctx, 562, 396, 18, '#8dff5a');
+    estrella(ctx, 1042, 350, 20, '#38e1ff');
+    estrella(ctx, 1390, 366, 32, '#ffe13d');
+  }
+
+  function tanca(ctx, v) {
+    const dalt = 232, baix = 440;
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(v.x0, dalt, v.x1 - v.x0, baix - dalt);
+    ctx.clip();
+    ctx.strokeStyle = 'rgba(220, 232, 255, 0.38)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    const h = baix - dalt;
+    for (let x = Math.floor((v.x0 - h) / 26) * 26; x < v.x1 + h; x += 26) {
+      ctx.moveTo(x, dalt); ctx.lineTo(x + h, baix);
+      ctx.moveTo(x, dalt); ctx.lineTo(x - h, baix);
+    }
+    ctx.stroke();
+    ctx.restore();
+
+    for (let x = 200 - 400 * 4; x < v.x1 + 20; x += 400) {
+      if (x < v.x0 - 20) continue;
+      caixa(ctx, x - 6, dalt - 6, 12, baix - dalt + 6, '#8fa3c4', 4);
+      ctx.beginPath();
+      ctx.arc(x, dalt - 8, 9, 0, Math.PI * 2);
+      ctx.fillStyle = '#c4d2ea';
+      ctx.fill();
+      ctx.lineWidth = 4;
+      ctx.strokeStyle = TINTA;
+      ctx.stroke();
+    }
+    caixa(ctx, v.x0 - 10, dalt, v.x1 - v.x0 + 20, 11, '#8fa3c4', 4);
+  }
+
+  // ---------- Terra ----------
+
+  function asfalt(ctx, v) {
+    const dalt = 436;
+    caixa(ctx, v.x0, dalt, v.x1 - v.x0, v.y1 - dalt, '#56577a');
+    caixa(ctx, v.x0 - 10, dalt, v.x1 - v.x0 + 20, 10, '#34344f', 3);
+
+    // Pista pintada, amb un marge al voltant de les línies
+    forma(ctx, [terra(-0.45, -0.3), terra(P.llarg + 0.45, -0.3),
+                terra(P.llarg + 0.45, P.fons + 0.35), terra(-0.45, P.fons + 0.35)], '#d9693f', 6);
+    forma(ctx, [terra(0, 0), terra(P.llarg, 0), terra(P.llarg, P.fons), terra(0, P.fons)], '#3f78a8');
+
+    [0, 1].forEach(function (costat) {
+      const fx = function (x) { return costat ? P.llarg - x : x; };
+      const y0 = P.fons / 2 - P.zonaAmple / 2, y1 = P.fons / 2 + P.zonaAmple / 2;
+      forma(ctx, [terra(fx(0), y0), terra(fx(P.zonaLlarg), y0),
+                  terra(fx(P.zonaLlarg), y1), terra(fx(0), y1)], costat ? '#e8485f' : '#2fae8f');
+    });
+    forma(ctx, arc(P.llarg / 2, P.fons / 2, P.cercleCentralRadi, 0, Math.PI * 2), '#f4b63f');
+  }
+
+  function desgast(ctx, v) {
+    const r = atzar(23);
+    // Clapes de pintura gastada
+    for (let i = 0; i < 26; i++) {
+      const c = terra(r() * P.llarg, r() * P.fons);
+      ctx.beginPath();
+      ctx.ellipse(c.x, c.y, 30 + r() * 80, 7 + r() * 16, r() * 0.2 - 0.1, 0, Math.PI * 2);
+      ctx.fillStyle = r() < 0.5 ? 'rgba(255, 246, 223, 0.07)' : 'rgba(29, 18, 48, 0.09)';
+      ctx.fill();
+    }
+    // Gra de l'asfalt
+    for (let i = 0; i < 900; i++) {
+      const x = -700 + r() * 3000, y = 448 + r() * 700, clar = r();
+      if (x < v.x0 || x > v.x1 || y > v.y1) continue;
+      ctx.beginPath();
+      ctx.arc(x, y, 1 + r() * 1.4, 0, Math.PI * 2);
+      ctx.fillStyle = clar < 0.5 ? 'rgba(255, 246, 223, 0.2)' : 'rgba(29, 18, 48, 0.25)';
+      ctx.fill();
+    }
+  }
+
+  function esquerda(ctx, r, x, y, angle, llarg, gruix) {
+    const punts = [punt(x, y)];
+    for (let i = 0; i < llarg; i++) {
+      angle += r() * 1.3 - 0.65;
+      x += Math.cos(angle) * (14 + r() * 12);
+      y += Math.sin(angle) * (7 + r() * 6);
+      y = Math.max(452, Math.min(y, 880));
+      punts.push(punt(x, y));
+    }
+    tra(ctx, punts, gruix, 'rgba(29, 18, 48, 0.6)');
+    if (llarg > 4) {
+      const m = punts[Math.floor(punts.length / 2)];
+      esquerda(ctx, r, m.x, m.y, angle + (r() < 0.5 ? 1.4 : -1.4), Math.floor(llarg / 2), gruix * 0.6);
+    }
+  }
+
+  function esquerdes(ctx) {
+    const r = atzar(41);
+    [[150, 700, 0.2, 9], [420, 480, 1.0, 6], [690, 835, -0.3, 8], [960, 520, 0.6, 7],
+     [1190, 790, -0.9, 9], [1440, 560, 2.6, 7], [560, 610, 2.9, 5], [1050, 660, 3.6, 4]]
+      .forEach(function (e) { esquerda(ctx, r, e[0], e[1], e[2], e[3], 3.5); });
+  }
+
+  function linies(ctx) {
+    const mig = P.fons / 2;
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+
+    tra(ctx, [terra(0, 0), terra(P.llarg, 0), terra(P.llarg, P.fons), terra(0, P.fons), terra(0, 0)], 7, LINIA);
+    tra(ctx, [terra(P.llarg / 2, 0), terra(P.llarg / 2, P.fons)], 6, LINIA);
+    tra(ctx, arc(P.llarg / 2, mig, P.cercleCentralRadi, 0, Math.PI * 2), 6, LINIA);
+
+    [0, 1].forEach(function (costat) {
+      const fx = function (x) { return costat ? P.llarg - x : x; };
+      const y0 = mig - P.zonaAmple / 2, y1 = mig + P.zonaAmple / 2;
+      tra(ctx, [terra(fx(0), y0), terra(fx(P.zonaLlarg), y0),
+                terra(fx(P.zonaLlarg), y1), terra(fx(0), y1)], 6, LINIA);
+
+      const tir = costat ? arc(fx(P.zonaLlarg), mig, P.cercleTirRadi, Math.PI / 2, Math.PI * 1.5)
+                         : arc(fx(P.zonaLlarg), mig, P.cercleTirRadi, -Math.PI / 2, Math.PI / 2);
+      tra(ctx, tir, 6, LINIA);
+
+      // Línia de 2 punts: trams rectes i arc
+      const a = Math.asin((mig - P.linia2Marge) / P.linia2Radi);
+      const xArc = P.cercolX + Math.cos(a) * P.linia2Radi;
+      const punts = [terra(fx(0), P.linia2Marge), terra(fx(xArc), P.linia2Marge)];
+      for (let i = 0; i <= 60; i++) {
+        const b = -a + 2 * a * i / 60;
+        punts.push(terra(fx(P.cercolX + Math.cos(b) * P.linia2Radi), mig + Math.sin(b) * P.linia2Radi));
+      }
+      punts.push(terra(fx(0), P.fons - P.linia2Marge));
+      tra(ctx, punts, 6, LINIA);
+    });
+  }
+
+  // Tanques baixes dels costats, darrere les cistelles
+  function tanquesLaterals(ctx) {
+    [-0.75, P.llarg + 0.75].forEach(function (x) {
+      const n = 8, alt = 1.1;
+      for (let i = 0; i < n; i++) {
+        const a = i * P.fons / n, b = (i + 1) * P.fons / n;
+        tra(ctx, [projecta(x, a, 0.1), projecta(x, b, alt)], 2.5, '#c4d2ea');
+        tra(ctx, [projecta(x, a, alt), projecta(x, b, 0.1)], 2.5, '#c4d2ea');
+      }
+      tra(ctx, [projecta(x, 0, alt), projecta(x, P.fons, alt)], 11, TINTA);
+      tra(ctx, [projecta(x, 0, alt), projecta(x, P.fons, alt)], 5, '#8fa3c4');
+      for (let i = 0; i <= n; i += 2) {
+        const y = i * P.fons / n;
+        tra(ctx, [projecta(x, y, 0), projecta(x, y, alt)], 11, TINTA);
+        tra(ctx, [projecta(x, y, 0), projecta(x, y, alt)], 5, '#8fa3c4');
+      }
+    });
+  }
+
+  // ---------- Cistelles ----------
+
+  // costat: 0 = esquerra, 1 = dreta. sacseig: de 0 a 1, per moure la xarxa.
+  // Es veu de perfil, perquè el cèrcol i el tauler es distingeixin bé.
+  function cistella(ctx, costat, sacseig) {
+    const dir = costat ? -1 : 1;
+    const fx = function (x) { return costat ? P.llarg - x : x; };
+    const mig = P.fons / 2;
+    const moviment = sacseig || 0;
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+
+    const c = projecta(fx(P.cercolX), mig, P.cercolAlcada);
+    const rx = 36, ry = 8;
+    const xt = c.x - dir * (rx + 10);              // cara del tauler
+    const dalt = projecta(fx(P.cercolX), mig, 4.25).y;
+    const baix = projecta(fx(P.cercolX), mig, 2.8).y;
+    const peu = terra(fx(-0.3), mig);
+
+    ctx.beginPath();
+    ctx.ellipse(peu.x, peu.y + 4, 44, 12, 0, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(29, 18, 48, 0.4)';
+    ctx.fill();
+
+    // Pal i braç
+    const pal = [peu, punt(peu.x, c.y + 46), punt(xt - dir * 14, c.y - 4)];
+    tra(ctx, pal, 22, TINTA);
+    tra(ctx, pal, 13, '#8fa3c4');
+    ctx.lineCap = 'butt';
+    const protec = [peu, projecta(fx(-0.3), mig, 1.7)];
+    tra(ctx, protec, 36, TINTA);
+    tra(ctx, protec, 27, costat ? '#e8485f' : '#2fae8f');
+    ctx.lineCap = 'round';
+
+    // Tauler de perfil
+    caixa(ctx, xt - 8, dalt, 16, baix - dalt, '#eaf6ff', 6);
+    caixa(ctx, xt - 8 + (dir > 0 ? 10 : 0), dalt, 6, baix - dalt, '#ff4f3d', 0);
+    ctx.lineWidth = 4; ctx.strokeStyle = TINTA; ctx.strokeRect(xt - 8, dalt, 16, baix - dalt);
+
+    // Cèrcol i xarxa
+    const unio = [punt(xt + dir * 6, c.y), punt(c.x - dir * rx, c.y)];
+    tra(ctx, unio, 15, TINTA);
+    tra(ctx, unio, 8, '#ff5a1f');
+    function anell(des, fins) {
+      ctx.beginPath();
+      ctx.ellipse(c.x, c.y, rx, ry, 0, des, fins);
+      ctx.lineWidth = 13; ctx.strokeStyle = TINTA; ctx.stroke();
+      ctx.lineWidth = 7.5; ctx.strokeStyle = '#ff5a1f'; ctx.stroke();
+    }
+    anell(Math.PI, Math.PI * 2);
+
+    const llarg = 52 * (1 + moviment * 0.3);
+    const desvia = Math.sin(moviment * 12) * moviment * 11;
+    const n = 5, a = [], b = [];
+    for (let i = 0; i <= n; i++) {
+      const k = i / n * 2 - 1;
+      a.push(punt(c.x + k * rx, c.y + 3));
+      b.push(punt(c.x + desvia + k * rx * 0.58, c.y + llarg));
+    }
+    [[6, TINTA], [2.8, '#ffffff']].forEach(function (estil) {
+      for (let i = 0; i < n; i++) {
+        tra(ctx, [a[i], b[i + 1]], estil[0], estil[1]);
+        tra(ctx, [a[i + 1], b[i]], estil[0], estil[1]);
+      }
+      tra(ctx, b, estil[0], estil[1]);
+    });
+    anell(0, Math.PI);
+  }
+
+  // Gent mirant darrere la pista, fanals i l'escut del cercle central.
+  function ambient(ctx) {
+    const r = atzar(77);
+    const roba = ['#38e1ff', '#ff3d81', '#8dff5a', '#ffe13d', '#f4f1ea', '#e8485f', '#2fae8f'];
+    const pells = ['#8a5533', '#e8b48c', '#6b3f27', '#f0c4a0', '#9a6240'];
+    [40, 82, 130, 560, 598, 1000, 1040, 1078, 1470, 1520, 1562].forEach(function (x) {
+      const y = 438 - r() * 6, c = roba[Math.floor(r() * roba.length)], pell = pells[Math.floor(r() * pells.length)];
+      forma(ctx, [punt(x - 15, y), punt(x - 11, y - 30), punt(x + 11, y - 30), punt(x + 15, y)], c, 4);
+      ctx.beginPath(); ctx.arc(x, y - 40, 11, 0, Math.PI * 2);
+      ctx.fillStyle = pell; ctx.fill(); ctx.lineWidth = 4; ctx.strokeStyle = TINTA; ctx.stroke();
+      ctx.beginPath(); ctx.arc(x, y - 43, 11, Math.PI, Math.PI * 2);
+      ctx.fillStyle = r() < 0.5 ? TINTA : roba[Math.floor(r() * roba.length)]; ctx.fill();
+    });
+    [120, 1480].forEach(function (x) {
+      const g = ctx.createRadialGradient(x, 130, 6, x, 130, 130);
+      g.addColorStop(0, 'rgba(255, 236, 150, 0.6)');
+      g.addColorStop(1, 'rgba(255, 236, 150, 0)');
+      ctx.fillStyle = g; ctx.fillRect(x - 130, 0, 260, 260);
+      tra(ctx, [punt(x, 436), punt(x, 130)], 13, TINTA);
+      tra(ctx, [punt(x, 436), punt(x, 130)], 6, '#8fa3c4');
+      caixa(ctx, x - 24, 112, 48, 24, '#fff275', 5);
+    });
+  }
+
+  function escut(ctx) {
+    const c = terra(P.llarg / 2, P.fons / 2);
+    ctx.save();
+    ctx.translate(c.x, c.y);
+    ctx.scale(1, 0.55);
+    ctx.beginPath(); ctx.arc(0, 0, 62, 0, Math.PI * 2);
+    ctx.fillStyle = '#e8702a'; ctx.fill();
+    ctx.lineWidth = 7; ctx.strokeStyle = TINTA; ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(-62, 0); ctx.lineTo(62, 0); ctx.moveTo(0, -62); ctx.lineTo(0, 62);
+    ctx.lineWidth = 5; ctx.stroke();
+    ctx.font = 'italic 46px Impact, "Arial Black", sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.lineJoin = 'round'; ctx.lineWidth = 10; ctx.strokeText('EL BARRI', 0, 4);
+    ctx.fillStyle = LINIA; ctx.fillText('EL BARRI', 0, 4);
+    ctx.restore();
+  }
+
+  // Tot el que no es mou. v és el rectangle lògic visible (pot ser més gran que 1600 x 900).
+  function fons(ctx, v) {
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+    cel(ctx, v);
+    filaEdificis(ctx, v, 3, ['#6b2c72', '#7a3577', '#5d2a6e'], 340, 90, 220, false);
+    filaEdificis(ctx, v, 8, ['#3d2a66', '#4a3578', '#2f3a6b'], 340, 50, 190, true);
+    mur(ctx, v);
+    grafits(ctx);
+    ambient(ctx);
+    tanca(ctx, v);
+    asfalt(ctx, v);
+    desgast(ctx, v);
+    linies(ctx);
+    escut(ctx);
+    esquerdes(ctx);
+    tanquesLaterals(ctx);
+  }
+
+  return { AMPLE: AMPLE, ALT: ALT, UNITAT: UNITAT, projecta: projecta, fons: fons, cistella: cistella };
+})();
+</script>
+  <script>
+// Jugadors i pilota: dibuix pla amb contorn gruixut.
+window.BC = window.BC || {};
+
+BC.persones = (function () {
+  const TINTA = '#1d1230';
+  const MIDA = 1.5;   // els jugadors es dibuixen una mica més grans que a escala
+
+  // Membre: línia gruixuda amb contorn.
+  function membre(ctx, punts, gruix, color) {
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    [[gruix + 6, TINTA], [gruix, color]].forEach(function (e) {
+      ctx.beginPath();
+      punts.forEach(function (p, i) { if (i) ctx.lineTo(p[0], p[1]); else ctx.moveTo(p[0], p[1]); });
+      ctx.lineWidth = e[0]; ctx.strokeStyle = e[1]; ctx.stroke();
+    });
+  }
+  function pinta(ctx, color) {
+    ctx.fillStyle = color; ctx.fill();
+    ctx.lineWidth = 2.8; ctx.strokeStyle = TINTA; ctx.stroke();
+  }
+  function cercle(ctx, x, y, r, color) { ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); pinta(ctx, color); }
+  function poli(ctx, punts, color) {
+    ctx.beginPath();
+    punts.forEach(function (p, i) { if (i) ctx.lineTo(p[0], p[1]); else ctx.moveTo(p[0], p[1]); });
+    ctx.closePath(); pinta(ctx, color);
+  }
+
+  // Cap centrat a (0,0), radi 17, mirant cap a la dreta.
+  function cara(ctx, a) {
+    const c = a.colorCabells, est = a.cabells, acc = a.accessoris;
+    if (est === 'llarg') { ctx.beginPath(); ctx.ellipse(-6, 4, 17, 24, 0, 0, Math.PI * 2); pinta(ctx, c); }
+    if (est === 'afro') cercle(ctx, -3, -7, 24, c);
+    cercle(ctx, 0, 0, 17, a.pell);
+    cercle(ctx, -9, 2, 4.5, a.pell);
+    if (acc.indexOf('arracada') >= 0) cercle(ctx, -9, 8, 2.5, '#ffe13d');
+    ctx.beginPath();
+    if (est === 'curt' || est === 'trena') { ctx.arc(0, -1, 18, Math.PI * 0.95, Math.PI * 1.9); pinta(ctx, c); }
+    if (est === 'rapat') { ctx.arc(0, -2, 16, Math.PI * 1.08, Math.PI * 1.82); ctx.lineWidth = 5; ctx.strokeStyle = c; ctx.stroke(); }
+    if (est === 'tint') {
+      [-12, -4, 4, 11].forEach(function (x, i) { cercle(ctx, x, -13 - (i % 3 ? 4 : 0), 6.5, c); });
+    }
+    if (est === 'llarg') { ctx.arc(0, -3, 18, Math.PI * 0.9, Math.PI * 1.88); pinta(ctx, c); }
+    if (est === 'afro') { ctx.arc(0, -3, 18, Math.PI, Math.PI * 1.9); pinta(ctx, c); }
+    if (est === 'trena') [-13, -5, 3].forEach(function (x) { membre(ctx, [[x, -13], [x - 8, -2]], 3, c); });
+    if (est === 'calb') { ctx.beginPath(); ctx.ellipse(-3, -10, 6, 3, -0.4, 0, Math.PI * 2); ctx.fillStyle = 'rgba(255,255,255,0.35)'; ctx.fill(); }
+    if (acc.indexOf('cinta') >= 0) membre(ctx, [[-16, -7], [15, -9]], 4, '#ffffff');
+    // Ulls i boca
+    ctx.fillStyle = '#fff'; ctx.fillRect(3, -5, 5, 5); ctx.fillRect(11, -5, 5, 5);
+    ctx.fillStyle = TINTA; ctx.fillRect(5.5, -4, 2.5, 3.5); ctx.fillRect(13.5, -4, 2.5, 3.5);
+    membre(ctx, [[2, -9], [9, -8]], 0.5, TINTA);
+    if (acc.indexOf('barba') >= 0) { ctx.beginPath(); ctx.arc(2, 2, 15, Math.PI * 0.05, Math.PI * 0.8); ctx.lineTo(8, 7); ctx.closePath(); pinta(ctx, c); }
+    if (acc.indexOf('barbeta') >= 0) cercle(ctx, 9, 14, 3.5, c);
+    if (acc.indexOf('bigoti') >= 0) membre(ctx, [[5, 6], [15, 5]], 2.5, c);
+    membre(ctx, [[7, 9], [13, 8]], 0.5, TINTA);
+    if (acc.indexOf('llengua') >= 0) cercle(ctx, 12, 11, 3.5, '#ff5d73');
+    if (acc.indexOf('ulleres') >= 0) {
+      ctx.lineWidth = 3; ctx.strokeStyle = TINTA;
+      ctx.strokeRect(1.5, -7, 8, 8); ctx.strokeRect(11, -7, 7, 8);
+      membre(ctx, [[1, -4], [-9, -2]], 1, TINTA);
+    }
+  }
+
+  // Color més fosc o més clar, per donar volum.
+  function to(hex, k) {
+    const n = parseInt(hex.slice(1), 16);
+    const v = function (d) { const x = (n >> d) & 255; return Math.round(k < 0 ? x * (1 + k) : x + (255 - x) * k); };
+    return 'rgb(' + v(16) + ',' + v(8) + ',' + v(0) + ')';
+  }
+
+  // Tros de cos: més gruixut en un extrem que a l'altre.
+  function tros(ctx, a, b, r1, r2, color) {
+    const an = Math.atan2(b[1] - a[1], b[0] - a[0]), q = Math.PI / 2;
+    ctx.beginPath();
+    ctx.arc(a[0], a[1], r1, an + q, an - q);
+    ctx.arc(b[0], b[1], r2, an - q, an + q);
+    ctx.closePath();
+    pinta(ctx, color);
+  }
+  const mig = function (a, b, k) { return [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k]; };
+
+  // Postures: peus i mans respecte de terra (x cap endavant, y negativa cap amunt).
+  // h = altura del maluc, i = inclinació del tronc; k1/k2 = genolls, p1/p2 = peus,
+  // c1/c2 = colzes i m1/m2 = mans respecte de l'espatlla. 1 = costat de darrere, 2 = de davant.
+  function postura(p, temps, amb, bot) {
+    const e = p.estat;
+    const P = { h: -92, i: 4, k1: [-14, -48], p1: [-22, -6], k2: [16, -48], p2: [22, -6],
+                c1: [-14, 26], m1: [-16, 52], c2: [16, 24], m2: [24, 46] };
+    const set = function (o) { Object.assign(P, o); };
+    const corre = e === 'lliure' && p.velocitat > 0.8;
+    const aire = p.z > 0.12;
+    if (corre) {                                   // esprint
+      const f = p.pas * 2.3, s = Math.sin(f), co = Math.cos(f);
+      const cama = function (s, co) {
+        return { k: [s * 30 + 6, -52 - Math.max(0, co) * 12], p: [s * 44 - 6, -6 - Math.max(0, co) * 34] };
+      };
+      const a = cama(s, co), b = cama(-s, -co);
+      set({ h: -90 - Math.abs(co) * 5, i: 20, k1: a.k, p1: a.p, k2: b.k, p2: b.p,
+            c1: [-s * 26 - 8, 18], m1: [-s * 48 + 4, 14], c2: [s * 26, 18], m2: [s * 44 + 18, 16] });
+    }
+    if (e === 'lliure' && amb) {                   // bot: ajupit, la mà segueix la pilota
+      const my = -70 + (1 - bot) * 30;
+      set({ i: corre ? 24 : 18, c2: [20, 24], m2: [34, my + 136], c1: [-22, 14], m1: [-12, 34] });
+      if (!corre) set({ h: -76, k1: [-30, -44], p1: [-38, -6], k2: [28, -46], p2: [30, -6] });
+    } else if (e === 'lliure' && !corre && p.defensa) {   // postura defensiva
+      set({ h: -72, i: 16, k1: [-34, -44], p1: [-38, -6], k2: [34, -44], p2: [40, -6],
+            c1: [-28, 14], m1: [-54, 20], c2: [28, 14], m2: [56, 14] });
+    }
+    if (e === 'carregant' || (e === 'aire' && p.t < p.dur * 0.6)) {   // puja a tirar
+      set({ i: 2, c2: [26, -4], m2: [18, -42], c1: [18, 2], m1: [24, -34] });
+    } else if (e === 'aire') {                     // el canell després de deixar-la anar
+      set({ i: 4, c2: [20, -30], m2: [36, -58], c1: [14, -16], m1: [24, -42] });
+    } else if (e === 'safata') {                   // esmaixada o safata
+      set({ i: 10, c2: [6, -34], m2: [16, -68], c1: [-28, 2], m1: [-52, 10] });
+    } else if (e === 'taponant') {
+      set({ i: 8, c2: [16, -32], m2: [28, -66], c1: [-20, 8], m1: [-36, 26] });
+    } else if (e === 'robant') {
+      set({ h: -74, i: 30, k1: [-28, -42], p1: [-44, -6], k2: [38, -44], p2: [42, -6],
+            c2: [30, 8], m2: [62, 14], c1: [-24, 18], m1: [-38, 30] });
+    } else if (e === 'finta') {
+      set({ h: -76, i: 14, k1: [-26, -44], p1: [-32, -6], k2: [28, -46], p2: [30, -6],
+            c2: [22, 12], m2: [34, -8], c1: [20, 24], m1: [38, 6] });
+    } else if (e === 'superatac') {
+      set({ h: -84, i: 6, c2: [20, -10], m2: [22, -40], c1: [-24, 10], m1: [-38, 26] });
+    } else if (e === 'parat') {
+      set({ h: -84, i: 16, c2: [10, 28], m2: [12, 56], c1: [-8, 28], m1: [-6, 56] });
+    } else if (e === 'celebrant') {
+      set({ i: -4, c2: [26, -20], m2: [30, -58], c1: [-26, -20], m1: [-30, -58] });
+    }
+    if (aire) set({ k2: [30, -56], p2: [14, -20], k1: [-4, -46], p1: [-30, -20] });
+    return P;
+  }
+
+  // segona: true si tots dos són del mateix equip i aquest porta l'altra samarreta.
+  // Es dibuixa amb els peus a (0,0); 100 unitats = 1 metre. Torna on és la mà de la pilota.
+  function figura(ctx, p, temps, segona, amb, bot) {
+    const a = p.fitxa.aspecte, eq = BC.equips[p.fitxa.equip];
+    const samarreta = segona ? eq.color2 : eq.color;
+    const vora = samarreta === '#f9c533' ? '#5b2a8c' : (samarreta === '#f4f1ea' ? '#d92b3a' : (samarreta === '#5b2a8c' ? '#f9c533' : '#ffffff'));
+    const H = a.alcada / 2;
+    const P = postura(p, temps, amb, bot);
+    const salta = p.estat === 'celebrant' ? -Math.abs(Math.sin(temps * 7)) * 30 : 0;
+    const te = function (x) { return a.accessoris.indexOf(x) >= 0; };
+
+    ctx.save();
+    ctx.scale(H * p.mira, H);
+    ctx.translate(0, salta);
+
+    const maluc = [0, P.h];
+    const pit = [P.i, P.h - 56];
+    const esp1 = [pit[0] - 19, pit[1] + 4], esp2 = [pit[0] + 19, pit[1] + 2];
+    const suma = function (o, d) { return [o[0] + d[0], o[1] + d[1]]; };
+
+    function brac(esp, c, m, fosc) {
+      const colze = suma(esp, c), ma = suma(esp, m), pell = fosc ? to(a.pell, -0.22) : a.pell;
+      tros(ctx, esp, colze, 9, 6, pell);
+      tros(ctx, colze, ma, 6.5, 4, pell);
+      cercle(ctx, ma[0], ma[1], 5.5, pell);
+      if (te('canell')) membre(ctx, [mig(colze, ma, 0.72), mig(colze, ma, 0.82)], 8, '#ffffff');
+      return ma;
+    }
+    function cama(x, k, peu, fosc) {
+      const pell = fosc ? to(a.pell, -0.22) : a.pell, cad = [x, P.h];
+      tros(ctx, cad, k, 11, 7, pell);
+      tros(ctx, k, peu, 7.5, 4.5, pell);
+      if (te('genolleres')) cercle(ctx, k[0], k[1], 8, '#ffffff');
+      tros(ctx, mig(k, peu, 0.72), peu, 6, 6, fosc ? '#c9c2da' : '#ffffff');       // mitjó
+      // Sabatilla
+      const x0 = peu[0], y0 = peu[1];
+      ctx.beginPath();
+      ctx.moveTo(x0 - 9, y0 - 8); ctx.lineTo(x0 + 3, y0 - 7);
+      ctx.quadraticCurveTo(x0 + 22, y0 - 2, x0 + 20, y0 + 6);
+      ctx.lineTo(x0 - 10, y0 + 6); ctx.closePath();
+      pinta(ctx, fosc ? '#c9c2da' : '#f4f1ea');
+      membre(ctx, [[x0 - 8, y0 + 4], [x0 + 18, y0 + 4]], 1, samarreta);
+      membre(ctx, [[x0 - 4, y0 - 3], [x0 + 8, y0]], 1.5, vora);
+      // Camal del pantaló, amb franja
+      const fi = mig(cad, k, 0.82);
+      tros(ctx, cad, fi, 14, 11.5, fosc ? to(samarreta, -0.2) : samarreta);
+      membre(ctx, [mig(cad, fi, 0.15), mig(cad, fi, 0.95)], 2.5, vora);
+    }
+
+    brac(esp1, P.c1, P.m1, true);
+    cama(-9, P.k1, P.p1, true);
+    cama(9, P.k2, P.p2, false);
+    // Maluc i cinturó
+    poli(ctx, [[-18, P.h - 12], [18, P.h - 12], [20, P.h + 6], [0, P.h + 12], [-20, P.h + 6]], samarreta);
+    membre(ctx, [[-16, P.h - 11], [16, P.h - 11]], 3, vora);
+    // Tronc: espatlles amples, cintura estreta
+    ctx.beginPath();
+    ctx.moveTo(-16, P.h - 13);
+    ctx.quadraticCurveTo(pit[0] - 27, pit[1] + 22, pit[0] - 24, pit[1] - 1);
+    ctx.quadraticCurveTo(pit[0] - 12, pit[1] - 10, pit[0] - 8, pit[1] - 9);
+    ctx.quadraticCurveTo(pit[0] + 2, pit[1] + 6, pit[0] + 12, pit[1] - 9);
+    ctx.quadraticCurveTo(pit[0] + 18, pit[1] - 9, pit[0] + 24, pit[1] - 2);
+    ctx.quadraticCurveTo(pit[0] + 26, pit[1] + 24, 16, P.h - 13);
+    ctx.closePath();
+    pinta(ctx, samarreta);
+    // Ombra i franges del costat
+    membre(ctx, [[pit[0] - 19, pit[1] + 18], [-12, P.h - 17]], 5, to(samarreta, -0.22));
+    membre(ctx, [[pit[0] + 20, pit[1] + 17], [13, P.h - 17]], 2.5, vora);
+    membre(ctx, [[pit[0] - 9, pit[1] - 7], [pit[0] + 2, pit[1] + 3], [pit[0] + 12, pit[1] - 7]], 1.5, vora);
+    // Nom de l'equip i número, sempre del dret
+    ctx.save();
+    ctx.translate(P.i * 0.65 + 2, P.h - 37);
+    ctx.scale(p.mira, 1);
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillStyle = vora;
+    ctx.font = '900 10px Impact, "Arial Black", sans-serif';
+    ctx.fillText(eq.nom.toUpperCase(), 0, -6);
+    ctx.font = '900 22px Impact, "Arial Black", sans-serif';
+    ctx.fillText(p.fitxa.numero, 0, 10);
+    ctx.restore();
+
+    // Coll i cap
+    tros(ctx, [pit[0] + 1, pit[1] - 5], [pit[0] + 4, pit[1] - 16], 8, 7, a.pell);
+    ctx.save();
+    ctx.translate(pit[0] + 5, pit[1] - 27);
+    ctx.scale(0.88, 0.95);
+    cara(ctx, a);
+    membre(ctx, [[14, -1], [18, 4], [14, 5]], 0.6, TINTA);      // nas
+    ctx.restore();
+
+    const ma = brac(esp2, P.c2, P.m2, false);
+    ctx.restore();
+    return { x: ma[0] * H * p.mira, y: (ma[1] + salta) * H };
+  }
+
+  // Jugador a la pista, amb ombra, marca de color i avisos.
+  function jugador(ctx, p, temps, segona, amb, bot, defensa) {
+    p.defensa = defensa;
+    const terra = BC.pista.projecta(p.x, p.y, 0), pos = BC.pista.projecta(p.x, p.y, p.z);
+    const color = p.i === 0 ? '#38e1ff' : '#8dff5a';
+    ctx.beginPath();
+    ctx.ellipse(terra.x, terra.y, 34 * terra.e, 10 * terra.e, 0, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(29,18,48,0.4)'; ctx.fill();
+    ctx.lineWidth = 3.5; ctx.strokeStyle = color; ctx.stroke();
+
+    if (p.estat === 'superatac' || p.super.ratxa > 0 || p.super.muralla > 0 || p.super.turbo > 0) {
+      const r = (p.estat === 'superatac' && p.t < 0.5 ? 60 + 25 * Math.sin(temps * 40) : 55) * pos.e;
+      ctx.beginPath(); ctx.ellipse(pos.x, pos.y - 78 * pos.e, r * 1.2, r * 1.8, 0, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(255,225,61,0.3)'; ctx.fill();
+      ctx.lineWidth = 4; ctx.strokeStyle = '#ffe13d'; ctx.stroke();
+    }
+
+    ctx.save();
+    ctx.translate(pos.x, pos.y);
+    const k = BC.pista.UNITAT * pos.e / 100 * MIDA;
+    ctx.scale(k, k);
+    const ma = figura(ctx, p, temps, segona, amb, bot);
+    ctx.restore();
+    const maPantalla = { x: pos.x + ma.x * k, y: pos.y + ma.y * k };
+
+    const cim = pos.y - p.fitxa.aspecte.alcada * 66 * MIDA * pos.e - 30;
+    ctx.font = '900 18px Impact, "Arial Black", sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+    ctx.lineWidth = 5; ctx.strokeStyle = TINTA; ctx.fillStyle = color;
+    const nom = (p.i + 1) + 'P ' + p.fitxa.curt;
+    ctx.strokeText(nom, pos.x, cim); ctx.fillText(nom, pos.x, cim);
+    if (p.estat === 'parat') { ctx.strokeText('✶ ✶', pos.x, cim - 22); ctx.fillStyle = '#ffe13d'; ctx.fillText('✶ ✶', pos.x, cim - 22); }
+
+    if (p.estat === 'carregant') {
+      const bx = pos.x - p.mira * 70 - 8, by = pos.y - 170, h = 100, J = BC.ajustos.joc;
+      const banda = function (mida, c) {
+        const a = Math.max(0, J.verdCentre - mida / 2), b = Math.min(1, J.verdCentre + mida / 2);
+        ctx.fillStyle = c; ctx.fillRect(bx, by + h * (1 - b), 16, h * (b - a));
+      };
+      ctx.fillStyle = '#e8485f'; ctx.fillRect(bx, by, 16, h);
+      banda(p.mida + J.grocMarge * 2, '#ffe13d');
+      banda(p.mida, '#4ddc5a');
+      ctx.lineWidth = 4; ctx.strokeStyle = TINTA; ctx.strokeRect(bx, by, 16, h);
+      const y = by + h * (1 - p.barra);
+      membre(ctx, [[bx - 5, y], [bx + 21, y]], 3, '#ffffff');
+    }
+    return maPantalla;
+  }
+
+  function pilota(ctx, b, temps, amo) {
+    const terra = BC.pista.projecta(b.x, b.y, 0);
+    let p = BC.pista.projecta(b.x, b.y, b.z);
+    const r = 15 * p.e;
+    // Si la porta algú, va enganxada a la mà del dibuix
+    if (amo) {
+      if (amo.jugador.estat === 'lliure') p = { x: amo.ma.x + amo.jugador.mira * 4, y: BC.pista.projecta(b.x, b.y, b.z * 1.05).y, e: p.e };
+      else p = { x: amo.ma.x + amo.jugador.mira * 6, y: amo.ma.y - r * 0.6, e: p.e };
+    }
+    ctx.beginPath();
+    ctx.ellipse(amo ? p.x : terra.x, terra.y, r, r * 0.35, 0, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(29,18,48,0.35)'; ctx.fill();
+    ctx.save();
+    ctx.translate(p.x, p.y);
+    if (b.estat !== 'mans') ctx.rotate(temps * 9);
+    cercle(ctx, 0, 0, r, '#ff8a1f');
+    ctx.lineWidth = 2; ctx.strokeStyle = TINTA;
+    ctx.beginPath(); ctx.moveTo(-r, 0); ctx.lineTo(r, 0); ctx.moveTo(0, -r); ctx.lineTo(0, r); ctx.stroke();
+    ctx.beginPath(); ctx.arc(-r * 1.3, 0, r, -0.7, 0.7); ctx.stroke();
+    ctx.beginPath(); ctx.arc(r * 1.3, 0, r, Math.PI - 0.7, Math.PI + 0.7); ctx.stroke();
+    ctx.restore();
+  }
+
+  // Retrat per a la tria de jugador.
+  function retrat(canvas, fitxa, segona) {
+    const ctx = canvas.getContext('2d');
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.translate(canvas.width / 2 - 8, canvas.height - 14);
+    const k = canvas.height / 265;
+    ctx.scale(k, k);
+    figura(ctx, { fitxa: fitxa, estat: 'lliure', velocitat: 0, pas: 0, z: 0, mira: 1, t: 0, dur: 1 }, 0, segona, false, 0);
+  }
+
+  return { jugador: jugador, pilota: pilota, retrat: retrat };
+})();
+</script>
+  <script>
+// Rètols grans, pols i tremolor. No canvien res del partit.
+window.BC = window.BC || {};
+
+BC.efectes = (function () {
+  let retols = [], pols = [], tremolor = 0;
+
+  function retol(text, color, sub) { retols = [{ text: text, color: color, sub: sub || '', t: 0 }]; }
+
+  function polsim(x, y, n) {
+    const c = BC.pista.projecta(x, y, 0);
+    for (let i = 0; i < n; i++) {
+      pols.push({ x: c.x, y: c.y, vx: (Math.random() - 0.5) * 130, vy: -Math.random() * 55, t: 0, r: 4 + Math.random() * 7 });
+    }
+  }
+
+  // Tradueix els avisos del partit en efectes.
+  function escolta(e) {
+    const p = e.p;
+    if (e.tipus === 'cistella') retol(e.extra === 2 ? 'PER 2!' : 'BÀSQUET!', '#ffe13d', p.fitxa.curt);
+    if (e.tipus === 'tap') { retol('TAP!', '#38e1ff', p.fitxa.curt); tremolor = 0.2; }
+    if (e.tipus === 'robatori') retol('ROBADA!', '#8dff5a', p.fitxa.curt);
+    if (e.tipus === 'super') retol(p.fitxa.superatac.nom.toUpperCase() + '!', '#ff3d81', p.fitxa.curt);
+    if (e.tipus === 'falta') retol('FALTA!', '#ff4f3d', p.fitxa.curt + (e.extra === 'atac' ? ' · en atac' : e.extra === 'tir' ? ' · tirs lliures' : ''));
+    if (e.tipus === 'fora') retol('FORA!', '#ffffff', 'Canvi de pilota');
+    if (e.tipus === 'botzina') retol('TEMPS!', '#ff4f3d', 'Canvi de pilota');
+    if (e.tipus === 'esmaixada') { tremolor = 0.4; retol(p.perSobre ? 'PER SOBRE!' : 'ESMAIXADA!', '#ff8a1f', p.fitxa.curt); }
+    if (p && (e.tipus === 'bot' || e.tipus === 'finta' || e.tipus === 'rebot')) polsim(p.x, p.y, e.tipus === 'bot' ? 2 : 7);
+  }
+
+  function pas(dt) {
+    tremolor = Math.max(0, tremolor - dt);
+    retols.forEach(function (r) { r.t += dt; });
+    retols = retols.filter(function (r) { return r.t < 1.1; });
+    pols.forEach(function (p) { p.t += dt; p.x += p.vx * dt; p.y += p.vy * dt; });
+    pols = pols.filter(function (p) { return p.t < 0.45; });
+  }
+
+  function sacseja() { return tremolor > 0 ? { x: (Math.random() - 0.5) * tremolor * 30, y: (Math.random() - 0.5) * tremolor * 30 } : { x: 0, y: 0 }; }
+
+  function dibuixaPols(ctx) {
+    pols.forEach(function (p) {
+      ctx.beginPath(); ctx.arc(p.x, p.y, p.r * (1 + p.t * 2), 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(255,246,223,' + (0.35 * (1 - p.t / 0.45)) + ')'; ctx.fill();
+    });
+  }
+
+  // Els rètols van a dalt, per no tapar la jugada.
+  function dibuixaRetols(ctx) {
+    retols.forEach(function (r) {
+      const k = Math.min(1, r.t * 7);
+      ctx.save();
+      ctx.translate(800, 215);
+      ctx.rotate(-0.04);
+      ctx.scale(k, k);
+      ctx.globalAlpha = r.t > 0.85 ? Math.max(0, (1.1 - r.t) * 4) : 1;
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
+      [[r.text, 0, 92, r.color], [r.sub, 62, 34, '#ffffff']].forEach(function (l) {
+        ctx.font = 'italic ' + l[2] + 'px Impact, "Arial Black", sans-serif';
+        ctx.lineWidth = l[2] / 6 + 4; ctx.strokeStyle = '#1d1230';
+        ctx.strokeText(l[0], 0, l[1]);
+        ctx.fillStyle = l[3]; ctx.fillText(l[0], 0, l[1]);
+      });
+      ctx.restore();
+    });
+  }
+
+  function neteja() { retols = []; pols = []; tremolor = 0; }
+
+  return { retol: retol, escolta: escolta, pas: pas, sacseja: sacseja, pols: dibuixaPols, retols: dibuixaRetols, neteja: neteja };
+})();
+</script>
+  <script>
+// Sons generats amb Web Audio: sense fitxers.
+window.BC = window.BC || {};
+
+BC.so = (function () {
+  let ac = null, soroll = null, mut = false, ultim = {};
+
+  function engega() {
+    if (!ac) {
+      const C = window.AudioContext || window.webkitAudioContext;
+      if (!C) return;
+      ac = new C();
+      soroll = ac.createBuffer(1, ac.sampleRate, ac.sampleRate);
+      const d = soroll.getChannelData(0);
+      for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    }
+    if (ac.state === 'suspended') ac.resume();
+  }
+
+  function envolupant(vol, dur, quan) {
+    const g = ac.createGain();
+    g.gain.setValueAtTime(0.0001, quan);
+    g.gain.exponentialRampToValueAtTime(vol, quan + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.0001, quan + dur);
+    g.connect(ac.destination);
+    return g;
+  }
+  function to(tipus, f0, f1, dur, vol, espera) {
+    const t = ac.currentTime + (espera || 0), o = ac.createOscillator();
+    o.type = tipus;
+    o.frequency.setValueAtTime(f0, t);
+    o.frequency.exponentialRampToValueAtTime(f1, t + dur);
+    o.connect(envolupant(vol, dur, t));
+    o.start(t); o.stop(t + dur + 0.05);
+  }
+  function brogit(freq, q, dur, vol) {
+    const t = ac.currentTime, s = ac.createBufferSource(), f = ac.createBiquadFilter();
+    s.buffer = soroll; f.type = 'bandpass'; f.frequency.value = freq; f.Q.value = q;
+    s.connect(f); f.connect(envolupant(vol, dur, t));
+    s.start(t); s.stop(t + dur + 0.05);
+  }
+
+  const sons = {
+    bot: function () { to('sine', 150, 60, 0.12, 0.35); },
+    cercol: function () { to('triangle', 620, 540, 0.25, 0.18); to('square', 1180, 900, 0.12, 0.05); },
+    cistella: function () { brogit(3500, 0.8, 0.35, 0.5); brogit(800, 0.6, 1.2, 0.35); },
+    tap: function () { brogit(400, 1, 0.18, 0.9); brogit(900, 0.5, 0.8, 0.25); },
+    robatori: function () { to('square', 300, 700, 0.1, 0.1); },
+    super: function () { [330, 440, 660, 880].forEach(function (f, i) { to('square', f, f, 0.12, 0.08, i * 0.07); }); },
+    botzina: function () { to('sawtooth', 220, 210, 0.8, 0.2); },
+    xiulet: function () { to('square', 2100, 2000, 0.18, 0.06); },
+    falta: function () { to('square', 2300, 2200, 0.35, 0.09); },
+    fora: function () { to('square', 2000, 1500, 0.3, 0.08); },
+    final: function () { brogit(900, 0.4, 2.5, 0.6); [523, 659, 784, 1047].forEach(function (f, i) { to('square', f, f, 0.25, 0.1, i * 0.18); }); }
+  };
+
+  function toca(nom) {
+    if (mut || !ac || !sons[nom]) return;
+    if (ultim[nom] && ac.currentTime - ultim[nom] < 0.08) return;
+    ultim[nom] = ac.currentTime;
+    sons[nom]();
+  }
+
+  return { engega: engega, toca: toca, canviaMut: function () { mut = !mut; return mut; }, mut: function () { return mut; } };
+})();
+</script>
+  <script>
+// Menús i pas d'una pantalla a l'altra.
+window.BC = window.BC || {};
+
+BC.pantalles = (function () {
+  const el = document.getElementById('pantalla');
+  let actual = 'portada', mode = 'llegendes', rival = 'huma', tria = null, elegits = null;
+  let llestos = [false, false], esperant = null, tornaDe = null, revenjaDe = null;
+  let iniciar = function () {}, reprendre = function () {}, sortir = function () {};
+
+  function posa(nom, html, fosc) {
+    actual = nom;
+    el.className = fosc ? 'fosc' : '';
+    el.innerHTML = html;
+  }
+  function boto(accio, text) { return '<button type="button" data-a="' + accio + '">' + text + '</button>'; }
+  const tecla = function (j, a) { return BC.teclat.nom(BC.teclat.mapes()[j][a]); };
+
+  function portada() {
+    posa('portada', '<h1>BÀSQUET DE CARRER<br>1 CONTRA 1</h1>' + boto('jugar', 'JUGAR') +
+      '<p class="ajuda">Contra un amic o contra l\'ordinador. El primer que arriba a 21 guanya.</p>');
+    el.querySelector('button').focus();
+  }
+
+  function comJugar() {
+    posa('rival', '<h2>COM VOLS JUGAR?</h2><div class="fila">' + boto('huma', '1 CONTRA 1') + '</div>' +
+      '<h3>1 CONTRA LA IA</h3><div class="fila">' + boto('facil', 'FÀCIL') + boto('normal', 'NORMAL') + boto('dificil', 'DIFÍCIL') +
+      '</div><div class="fila">' + boto('entrena', 'ENTRENAMENT') + '</div>' + boto('portada', 'ENRERE') +
+      '<p class="ajuda">1 contra 1: dos jugadors al mateix teclat. Entrenament: el rival no es mou.</p>', true);
+    el.querySelector('button').focus();
+  }
+  const contraIA = function () { return rival !== 'huma'; };
+
+  function modes() {
+    posa('mode', '<h2>TRIEU EL MODE</h2><div class="fila">' + boto('llegendes', 'LLEGENDES') + boto('actuals', 'ACTUALS') +
+      '</div>' + boto('jugar', 'ENRERE') + '<p class="ajuda">Llegendes: els mites dels Lakers i els Bulls. Actuals: les estrelles d\'ara.</p>', true);
+  }
+
+  // ---------- Tria de jugador ----------
+
+  const llista = function () { return BC.jugadors.filter(function (f) { return f.mode === mode; }); };
+
+  function obreTria() {
+    tria = [0, 3];
+    llestos = [false, false];
+    posa('tria', '<h2>TRIEU JUGADOR</h2><div class="fila">' + [0, 1].map(function (j) {
+      return '<div class="caixa tria" id="tria' + j + '"><h3 class="j' + (j + 1) + '">' + (j && contraIA() ? 'RIVAL (IA)' : 'JUGADOR ' + (j + 1)) + '</h3>' +
+        '<div class="graella">' + llista().map(function (f, n) {
+          return '<button type="button" data-a="tria" data-j="' + j + '" data-n="' + n + '" style="border-color:' +
+            BC.equips[f.equip].color + '">' + f.curt + '</button>';
+        }).join('') + '</div><canvas width="200" height="220"></canvas><div class="dades"></div></div>';
+    }).join('') + '</div><p class="ajuda">' + (contraIA()
+        ? 'Tria el teu jugador i confirma amb ' + tecla(0, 'tir') + '. Després tria el rival de la mateixa manera.'
+        : 'Moveu-vos amb les vostres tecles de direcció. Confirmeu amb ' + tecla(0, 'tir') + ' (J1) i ' + tecla(1, 'tir') +
+          ' (J2). Desfeu amb ' + tecla(0, 'finta') + ' / ' + tecla(1, 'finta') + '.') + '</p>' +
+      boto('mode', 'ENRERE'), true);
+    pinta(0); pinta(1);
+  }
+
+  function pinta(j) {
+    const l = llista(), f = l[tria[j]], caixa = document.getElementById('tria' + j);
+    caixa.classList.toggle('llest', llestos[j]);
+    caixa.querySelectorAll('.graella button').forEach(function (b, n) {
+      b.classList.toggle('triat', n === tria[j]);
+      b.classList.toggle('agafat', llestos[1 - j] && n === tria[1 - j]);
+    });
+    const segona = j === 1 && l[tria[0]].equip === f.equip;
+    BC.persones.retrat(caixa.querySelector('canvas'), f, segona);
+    const s = f.stats;
+    caixa.querySelector('.dades').innerHTML =
+      '<p class="gran">' + f.nom + ' · ' + BC.equips[f.equip].nom + ' #' + f.numero + (llestos[j] ? ' · LLEST!' : '') + '</p>' +
+      [['VEL', s.vel], ['EXT', s.ext], ['INT', s.int], ['DEF', s.def], ['SAL', s.sal]].map(function (x) {
+        return '<div class="stat"><span>' + x[0] + '</span><i style="width:' + x[1] * 8 + '%"></i>' + x[1] + '</div>';
+      }).join('') +
+      '<p>★ ' + f.habilitat.text + '</p><p>▼ ' + f.feble.text + '</p>' +
+      '<p><b>' + f.superatac.nom + ':</b> ' + f.superatac.text + '. <i>Defensa: ' + f.superatac.defensa + '.</i></p>';
+  }
+
+  function mou(j, d) {
+    if (llestos[j]) return;
+    const n = llista().length;
+    tria[j] = (tria[j] + d + n) % n;
+    pinta(0); pinta(1);
+  }
+
+  function confirma(j) {
+    if (llestos[1 - j] && tria[j] === tria[1 - j]) return;
+    llestos[j] = true;
+    pinta(0); pinta(1);
+    if (llestos[0] && llestos[1]) {
+      elegits = [llista()[tria[0]], llista()[tria[1]]];
+      revenjaDe = null;
+      controls(null);
+    }
+  }
+
+  // ---------- Controls ----------
+
+  const NOMS = { amunt: 'Amunt', avall: 'Avall', esquerra: 'Esquerra', dreta: 'Dreta', tir: 'Tirar / taponar', finta: 'Finta / robar', sup: 'Superatac' };
+
+  // origen: null abans del partit, 'pausa' des de la pausa.
+  function controls(origen) {
+    tornaDe = origen;
+    llestos = [false, false];
+    esperant = null;
+    const m = BC.teclat.mapes();
+    posa('controls', '<h2>CONTROLS</h2><div class="caixa"><table><tr><th></th><th class="j1">JUGADOR 1</th><th class="j2">JUGADOR 2</th></tr>' +
+      BC.teclat.ACCIONS.map(function (a) {
+        return '<tr><th>' + NOMS[a] + '</th>' + [0, 1].map(function (j) {
+          return '<td><button type="button" data-a="canvia" data-j="' + j + '" data-acc="' + a + '" data-codi="' + m[j][a] + '">' + tecla(j, a) + '</button></td>';
+        }).join('') + '</tr>';
+      }).join('') + '</table></div>' +
+      '<p class="ajuda">Proveu el teclat: les tecles premudes es posen verdes. Cliqueu una tecla per canviar-la.<br>' +
+      (origen ? 'Esc per tornar.' : contraIA() ? 'Per començar, prem el botó de tirar. El jugador 1 ets tu.' : 'Per començar, premeu tots dos el botó de tirar.') + '</p>' +
+      '<div class="fila">' + (origen ? boto('pausa', 'TORNA') : boto('comenca', 'COMENÇA') + boto('mode', 'ENRERE')) +
+      boto('defecte', 'TECLES DE SEMPRE') + '</div>', true);
+  }
+
+  // ---------- Pausa i final ----------
+
+  function pausa() {
+    posa('pausa', '<h2>PAUSA</h2>' + boto('continua', 'CONTINUAR') + boto('veurecontrols', 'CONTROLS') + boto('surt', 'SORTIR'), true);
+  }
+
+  function final(M) {
+    const g = M.guanyador;
+    posa('final', '<h1>GUANYA ' + M.jug[g].fitxa.curt + '!</h1><h2 class="j' + (g + 1) + '">' + (g && contraIA() ? 'LA IA' : 'JUGADOR ' + (g + 1)) + ' · ' +
+      M.punts[0] + ' - ' + M.punts[1] + '</h2><div class="caixa"><table><tr><th></th><th class="j1">' + M.jug[0].fitxa.curt +
+      '</th><th class="j2">' + M.jug[1].fitxa.curt + '</th></tr>' +
+      [['Punts', 'punts'], ['Robatoris', 'robatoris'], ['Taps', 'taps'], ['Rebots', 'rebots'], ['Faltes', 'faltes']].map(function (x) {
+        return '<tr><th>' + x[0] + '</th><td>' + M.jug[0].stats[x[1]] + '</td><td>' + M.jug[1].stats[x[1]] + '</td></tr>';
+      }).join('') + '</table></div><div class="fila">' + boto('revenja', 'REVENJA') + boto('canvia-jugadors', 'CANVIAR JUGADORS') + '</div>', true);
+    revenjaDe = 1 - g;                    // comença qui ha perdut
+  }
+
+  function partit() { posa('partit', ''); }
+
+  // ---------- Botons i tecles ----------
+
+  function accio(a, d) {
+    if (a === 'mode') modes();
+    else if (a === 'portada') portada();
+    else if (a === 'jugar') comJugar();
+    else if (a === 'huma' || a === 'facil' || a === 'normal' || a === 'dificil' || a === 'entrena') { rival = a; modes(); }
+    else if (a === 'llegendes' || a === 'actuals') { mode = a; obreTria(); }
+    else if (a === 'tria') {
+      const j = +d.j;
+      if (llestos[j]) { llestos[j] = false; } else { tria[j] = +d.n; confirma(j); return; }
+      pinta(0); pinta(1);
+    }
+    else if (a === 'comenca') { partit(); iniciar(elegits, revenjaDe); }
+    else if (a === 'canvia') { esperant = { j: +d.j, acc: d.acc }; }
+    else if (a === 'defecte') { BC.teclat.perDefecte(); controls(tornaDe); }
+    else if (a === 'veurecontrols') controls('pausa');
+    else if (a === 'pausa') pausa();
+    else if (a === 'continua') { partit(); reprendre(); }
+    else if (a === 'surt') { sortir(); portada(); }
+    else if (a === 'revenja') { partit(); iniciar(elegits, revenjaDe); }
+    else if (a === 'canvia-jugadors') { sortir(); obreTria(); }
+  }
+
+  el.addEventListener('click', function (e) {
+    const b = e.target.closest('button');
+    if (!b) return;
+    b.blur();
+    BC.so.engega();
+    accio(b.dataset.a, b.dataset);
+    if (b.dataset.a === 'canvia') b.textContent = 'PREM…';
+  });
+
+  // Retorna cert si la tecla l'ha feta servir el menú.
+  function tecles(codi) {
+    if (esperant && actual === 'controls') {
+      if (codi !== 'Escape') BC.teclat.canvia(esperant.j, esperant.acc, codi);
+      esperant = null;
+      controls(tornaDe);
+      return true;
+    }
+    const m = BC.teclat.mapes();
+    if (actual === 'tria') {
+      const acabatDeTriar = !llestos[0];
+      for (let j = 0; j < 2; j++) {
+        if (codi === m[j].esquerra) mou(j, -1);
+        else if (codi === m[j].dreta) mou(j, 1);
+        else if (codi === m[j].amunt) mou(j, -3);
+        else if (codi === m[j].avall) mou(j, 3);
+        else if (codi === m[j].tir) confirma(j);
+        else if (codi === m[j].finta) { llestos[j] = false; pinta(0); pinta(1); }
+        if (actual !== 'tria') break;
+      }
+      // Contra la IA, el jugador 1 també tria el rival
+      if (actual === 'tria' && contraIA() && llestos[0] && !llestos[1]) {
+        if (codi === m[0].esquerra) mou(1, -1);
+        else if (codi === m[0].dreta) mou(1, 1);
+        else if (codi === m[0].amunt) mou(1, -3);
+        else if (codi === m[0].avall) mou(1, 3);
+        else if (codi === m[0].tir && !acabatDeTriar) confirma(1);
+      }
+      if (codi === 'Escape') modes();
+    } else if (actual === 'controls') {
+      const b = el.querySelector('[data-codi="' + codi + '"]');
+      if (b) b.classList.add('premuda');
+      if (codi === 'Escape') { if (tornaDe) pausa(); else obreTria(); }
+      else if (!tornaDe) {
+        [0, 1].forEach(function (j) { if (codi === m[j].tir) llestos[j] = true; });
+        if (llestos[0] && (llestos[1] || contraIA())) accio('comenca');
+      }
+    } else if (actual === 'pausa' && codi === 'Escape') accio('continua');
+    else return false;
+    return true;
+  }
+
+  function alliberada(codi) {
+    if (actual !== 'controls') return;
+    const b = el.querySelector('[data-codi="' + codi + '"]');
+    if (b) b.classList.remove('premuda');
+  }
+
+  return {
+    portada: portada, pausa: pausa, final: final, partit: partit, tecles: tecles, alliberada: alliberada,
+    actual: function () { return actual; },
+    rival: function () { return rival; },
+    connecta: function (f) { iniciar = f.iniciar; reprendre = f.reprendre; sortir = f.sortir; },
+    preselecciona: function (e) { elegits = e; }
+  };
+})();
+</script>
+  <script>
+// Bucle del joc, mida de la finestra i teclat.
+window.BC = window.BC || {};
+
+(function () {
+  const canvas = document.getElementById('pista');
+  const ctx = canvas.getContext('2d');
+  const fons = document.createElement('canvas');     // el fons es dibuixa un sol cop per mida
+  const marcador = document.getElementById('marcador');
+  const botoMut = document.getElementById('mut');
+  const PAS = 1 / 60;
+  let M = null, ia = null, pausat = false, acumulat = 0, abans = 0, temps = 0, vista = null, htmlMarcador = '';
+
+  function mida() {
+    const w = window.innerWidth, h = window.innerHeight, dpr = window.devicePixelRatio || 1;
+    const escala = Math.min(w / BC.pista.AMPLE, h / BC.pista.ALT);
+    if (!escala) return;
+    [canvas, fons].forEach(function (c) { c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); });
+    canvas.style.width = w + 'px';
+    canvas.style.height = h + 'px';
+    const dx = (w - BC.pista.AMPLE * escala) / 2, dy = (h - BC.pista.ALT * escala) / 2;
+    vista = [escala * dpr, 0, 0, escala * dpr, dx * dpr, dy * dpr];
+    const f = fons.getContext('2d');
+    f.setTransform.apply(f, vista);
+    BC.pista.fons(f, { x0: -dx / escala, y0: -dy / escala, x1: (w - dx) / escala, y1: (h - dy) / escala });
+    dibuixa();
+  }
+
+  function dibuixa() {
+    if (!vista) return;
+    const s = BC.efectes.sacseja();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.drawImage(fons, 0, 0);
+    ctx.setTransform.apply(ctx, vista);
+    ctx.translate(s.x, s.y);
+
+    // Es dibuixa primer el que és més al fons. Les cistelles són a mig camp de fons.
+    const coses = [0, 1].map(function (c) {
+      return { y: BC.ajustos.pista.fons / 2, f: function () { BC.pista.cistella(ctx, c, M ? M.sacseig[c] : 0); } };
+    });
+    if (M) {
+      const mateix = M.jug[0].fitxa.equip === M.jug[1].fitxa.equip;
+      const b = M.pilota, mans = [], enMans = b.estat === 'mans';
+      const bot = Math.max(0, Math.min(1, (b.z - BC.fisica.R) / 0.85));
+      M.jug.forEach(function (p) {
+        const amb = enMans && b.amo === p.i;
+        coses.push({ y: p.y, f: function () {
+          mans[p.i] = BC.persones.jugador(ctx, p, temps, mateix && p.i === 1, amb, bot, enMans && b.amo !== p.i);
+        } });
+      });
+      coses.push({ y: b.y + 0.02, f: function () {
+        BC.persones.pilota(ctx, b, temps, enMans ? { jugador: M.jug[b.amo], ma: mans[b.amo] } : null);
+      } });
+      BC.efectes.pols(ctx);
+    }
+    coses.sort(function (a, b) { return a.y - b.y; }).forEach(function (c) { c.f(); });
+    BC.efectes.retols(ctx);
+  }
+
+  function pintaMarcador() {
+    marcador.hidden = !M;
+    if (!M) return;
+    const equip = function (i) {
+      const p = M.jug[i], poss = M.possessio === i ? ' 🏀' : '';
+      return '<div class="equip"><div class="nom j' + (i + 1) + '">' + p.fitxa.curt + poss + '</div><div class="punts">' +
+        String(M.punts[i]).padStart(2, '0') + '</div><div class="barra' + (p.energia >= 100 ? ' plena' : '') +
+        '"><b style="width:' + Math.round(p.energia) + '%"></b></div></div>';
+    };
+    const h = equip(0) + '<div class="rellotge"><small>' + (M.lliures ? 'TIR LLIURE' : 'A 21') + '</small><div class="num">' +
+      String(Math.max(0, Math.ceil(M.rellotge))).padStart(2, '0') + '</div></div>' + equip(1);
+    if (h !== htmlMarcador) { marcador.innerHTML = htmlMarcador = h; }
+  }
+
+  function avisos() {
+    M.events.forEach(function (e) {
+      BC.efectes.escolta(e);
+      BC.so.toca(e.tipus);
+      if (e.tipus === 'final') setTimeout(function (quin) { if (M === quin) BC.pantalles.final(quin); }, 1800, M);
+    });
+    M.events.length = 0;
+  }
+
+  function quadre(ara) {
+    const dt = Math.min(0.1, (ara - abans) / 1000 || 0);
+    abans = ara;
+    if (!pausat) {
+      temps += dt;
+      BC.efectes.pas(dt);
+      if (M) {
+        acumulat += dt;
+        while (acumulat >= PAS) {
+          const j1 = BC.teclat.entrada(0);
+          BC.partit.pas(M, [j1, ia ? BC.ia.entrada(ia, M, 1, PAS) : BC.teclat.entrada(1)], PAS);
+          BC.teclat.fiPas();
+          acumulat -= PAS;
+          avisos();
+        }
+      }
+      dibuixa();
+      pintaMarcador();
+    }
+    requestAnimationFrame(quadre);
+  }
+
+  function pausa() {
+    if (!M || pausat || M.fase === 'final') return;
+    pausat = true;
+    BC.teclat.neteja();
+    BC.pantalles.pausa();
+  }
+
+  BC.pantalles.connecta({
+    iniciar: function (f, primera) {
+      BC.efectes.neteja();
+      BC.teclat.neteja();
+      M = BC.partit.nou(f[0], f[1], { primera: primera });
+      const r = BC.pantalles.rival();
+      ia = r === 'huma' ? null : BC.ia.nova(r);
+      if (r === 'entrena') BC.partit.saca(M, 0, 0.5);
+      pausat = false;
+      acumulat = 0;
+    },
+    reprendre: function () { BC.teclat.neteja(); pausat = false; acumulat = 0; },
+    sortir: function () { M = null; pausat = false; BC.efectes.neteja(); }
+  });
+
+  function mut() { botoMut.textContent = BC.so.canviaMut() ? 'SO: NO (M)' : 'SO: SÍ (M)'; }
+  botoMut.addEventListener('click', function () { botoMut.blur(); BC.so.engega(); mut(); });
+
+  window.addEventListener('keydown', function (e) {
+    if (e.ctrlKey || e.metaKey || e.altKey || e.code === 'F5' || e.code === 'F11' || e.code === 'F12' || e.code === 'Tab') return;
+    const enBoto = document.activeElement && document.activeElement.tagName === 'BUTTON' && (e.code === 'Enter' || e.code === 'Space');
+    if (!enBoto) e.preventDefault();               // les fletxes no mouen la pàgina
+    if (e.repeat) return;
+    BC.so.engega();
+    if (e.code === 'KeyM') return mut();
+    if (BC.pantalles.tecles(e.code)) return;
+    if (BC.pantalles.actual() !== 'partit') return;
+    if (e.code === 'Escape') pausa(); else BC.teclat.baixa(e.code);
+  });
+  window.addEventListener('keyup', function (e) { BC.teclat.puja(e.code); BC.pantalles.alliberada(e.code); });
+  window.addEventListener('blur', function () { BC.teclat.neteja(); pausa(); });
+  window.addEventListener('resize', mida);
+
+  BC.teclat.carrega();
+  mida();
+  BC.pantalles.portada();
+
+  // Drecera per provar: index.html?j1=kareem&j2=jordan
+  const q = new URLSearchParams(location.search);
+  const parella = [BC.fitxa(q.get('j1')), BC.fitxa(q.get('j2'))];
+  if (parella[0] && parella[1]) {
+    BC.pantalles.preselecciona(parella);
+    BC.pantalles.partit();
+    M = BC.partit.nou(parella[0], parella[1]);
+  }
+  requestAnimationFrame(quadre);
+})();
+</script>
+</body>
+</html>
