@@ -17,7 +17,7 @@ p { margin: 0; }
 button { font-size: min(3vh, 24px); background: #ffe13d; color: #1d1230; border: 4px solid #1d1230; border-radius: 12px; box-shadow: 4px 4px 0 #1d1230; padding: .3em 1.1em; cursor: pointer; }
 button:hover, button:focus-visible, button.triat { background: #ff3d81; color: #fff; outline: none; }
 #mut { position: fixed; right: 10px; bottom: 10px; font-size: 14px; z-index: 5; }
-#pantalla { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2.2vh; padding: 10px; box-sizing: border-box; overflow: auto; }
+#pantalla { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: safe center; gap: 1.6vh; padding: 10px; box-sizing: border-box; overflow: auto; }
 #pantalla:empty { display: none; }
 #pantalla.fosc { background: rgba(29, 18, 48, .78); }
 .fila { display: flex; gap: 20px; justify-content: center; align-items: stretch; flex-wrap: wrap; }
@@ -32,7 +32,7 @@ button:hover, button:focus-visible, button.triat { background: #ff3d81; color: #
 .graella button { font-size: min(2.2vh, 16px); padding: .35em .2em; background: #fff6df; box-shadow: none; }
 .graella button.triat { background: #ff3d81; }
 .graella button.agafat { opacity: .3; }
-.tria canvas { height: min(24vh, 220px); }
+.tria canvas { height: min(20vh, 220px); }
 .dades { width: 100%; font-size: min(1.9vh, 15px); display: flex; flex-direction: column; gap: .5vh; }
 .stat { display: flex; align-items: center; gap: 8px; }
 .stat span:first-child { width: 34px; }
@@ -168,7 +168,7 @@ BC.jugadors = (function () {
       ['frena', 'Tira en moviment sense perdre precisió'],
       ['defensaLenta', 'Lent tornant a defensar'],
       ['stepback', 'Step-back', 'Pas enrere i tir', 'Avança just quan fa el pas enrere'],
-      [2.01, '#e8b48c', 'curt', '#7a5230', ['barba']]),
+      [2.03, '#e8b48c', 'curt', '#7a5230', ['barba']]),
     j('reaves', 'Austin Reaves', 'REAVES', 'lakers', 'actuals', 15, [6,8,7,6,5],
       ['postFinta', 'Després d\'una finta, zona verda més gran'],
       ['rivalsAlts', 'Li costa davant de rivals alts'],
@@ -388,6 +388,8 @@ BC.tir = (function () {
     if (dr < J.defensorDistancia) {
       let perd = 0.5 * (1 - dr / J.defensorDistancia);
       if (p.fitxa.habilitat.id === 'contraMoneda') perd *= 0.5;
+      const dif = rival.fitxa.aspecte.alcada - p.fitxa.aspecte.alcada;
+      perd = Math.max(0, Math.min(0.75, perd * (1 + dif * 5)));
       m *= 1 - perd;
       if (p.fitxa.feble.id === 'pressionable') m *= 0.6;
     }
@@ -445,7 +447,7 @@ BC.jugador = (function () {
   function alcadaSalt(p) { return 0.5 + 0.06 * p.fitxa.stats.sal; }
 
   function velocitatMaxima(p, M) {
-    let v = 5.6 + 0.45 * p.fitxa.stats.vel;
+    let v = (5.6 + 0.45 * p.fitxa.stats.vel) * (1 - (p.fitxa.aspecte.alcada - 2) * 0.55);
     if (p.fitxa.feble.id === 'defensaLenta' && M.pilota.amo === 1 - p.i) v *= 0.85;
     if (p.fitxa.habilitat.id === 'campObert' && p.corrent > 0.6) v *= 1.2;
     if (p.super.turbo > 0) v *= 1.4;
@@ -556,7 +558,8 @@ BC.jugador = (function () {
     p.mira = o.x >= p.x ? 1 : -1;
     const possible = M.pilota.amo === o.i && BC.tir.distancia(p, o) < abast && o.z < 0.2 &&
       (o.estat === 'lliure' || o.estat === 'carregant' || o.estat === 'parat');
-    if (possible && M.atzar() < J.robarBase + J.robarPerDef * p.fitxa.stats.def) {
+    const alt = (o.fitxa.aspecte.alcada - p.fitxa.aspecte.alcada) * 0.5;
+    if (possible && M.atzar() < J.robarBase + J.robarPerDef * p.fitxa.stats.def + alt) {
       M.donaPilota(p.i);
       estat(o, 'parat', 0.45);
       estat(p, 'robant', 0.2);
@@ -957,7 +960,7 @@ BC.partit = (function () {
   function tira(M, p, o) {
     const b = M.pilota, c = BC.tir.objectiu(p.i);
     const alt = p.fitxa.aspecte.alcada;
-    b.x = p.x + p.mira * 0.3; b.y = p.y; b.z = p.z + alt * 1.15 + (o.alt || 0);
+    b.x = p.x + p.mira * 0.3; b.y = p.y; b.z = p.z + alt * 1.15 + (alt - 2) * 1.5 + (o.alt || 0);
     b.ultim = p.i;
     b.lliure = !!M.lliures;
     if (o.esSuper) p.perSobre = false;
@@ -1006,7 +1009,8 @@ BC.partit = (function () {
     const ma = d.z + d.fitxa.aspecte.alcada * 1.25 + 0.6 + (muralla ? 0.8 : 0);
     if (Math.hypot(d.x - b.x, d.y - b.y) > abast || ma < b.z) return;
     b.tapProvat = true;
-    let prob = J.tapBase + J.tapPerDef * d.fitxa.stats.def;
+    let prob = J.tapBase + J.tapPerDef * d.fitxa.stats.def +
+      (d.fitxa.aspecte.alcada - s.fitxa.aspecte.alcada) * 2;
     if (s.fitxa.habilitat.id === 'tirAlt' && BC.tir.distancia(s, c) < 3) prob *= 0.4;
     if (s.fitxa.feble.id === 'saltaPoc') prob += 0.25;
     if (muralla || M.atzar() < prob) tapona(M, d);
@@ -1134,7 +1138,7 @@ BC.partit = (function () {
       const bo = p.fitxa.habilitat.id === 'rebotejador';
       const d = Math.hypot(p.x - b.x, p.y - b.y);
       const ma = p.z + p.fitxa.aspecte.alcada * 1.2 + (bo ? 0.5 : 0);
-      const dEfectiva = d - (bo ? 0.5 : 0);
+      const dEfectiva = d - (bo ? 0.5 : 0) - (p.fitxa.aspecte.alcada - 2) * 2;
       if (d < (bo ? 1.3 : 0.8) && b.z < ma && dEfectiva < md) { millor = p; md = dEfectiva; }
     });
     if (!millor) return;
@@ -1839,7 +1843,8 @@ window.BC = window.BC || {};
 
 BC.persones = (function () {
   const TINTA = '#1d1230';
-  const MIDA = 1.5;   // els jugadors es dibuixen una mica més grans que a escala
+  const MIDA = 1.4;
+  const talla = function (h) { return 1 + (h - 2) * 1.6; };   // els jugadors es dibuixen una mica més grans que a escala
 
   // Membre: línia gruixuda amb contorn.
   function membre(ctx, punts, gruix, color) {
@@ -1972,13 +1977,13 @@ BC.persones = (function () {
     const a = p.fitxa.aspecte, eq = BC.equips[p.fitxa.equip];
     const samarreta = segona ? eq.color2 : eq.color;
     const vora = samarreta === '#f9c533' ? '#5b2a8c' : (samarreta === '#f4f1ea' ? '#d92b3a' : (samarreta === '#5b2a8c' ? '#f9c533' : '#ffffff'));
-    const H = a.alcada / 2;
+    const H = talla(a.alcada), W = 1 + (H - 1) * 0.4;
     const P = postura(p, temps, amb, bot);
     const salta = p.estat === 'celebrant' ? -Math.abs(Math.sin(temps * 7)) * 30 : 0;
     const te = function (x) { return a.accessoris.indexOf(x) >= 0; };
 
     ctx.save();
-    ctx.scale(H * p.mira, H);
+    ctx.scale(W * p.mira, H);
     ctx.translate(0, salta);
 
     const maluc = [0, P.h];
@@ -2058,7 +2063,7 @@ BC.persones = (function () {
 
     const ma = brac(esp2, P.c2, P.m2, false);
     ctx.restore();
-    return { x: ma[0] * H * p.mira, y: (ma[1] + salta) * H };
+    return { x: ma[0] * W * p.mira, y: (ma[1] + salta) * H };
   }
 
   // Jugador a la pista, amb ombra, marca de color i avisos.
@@ -2086,7 +2091,7 @@ BC.persones = (function () {
     ctx.restore();
     const maPantalla = { x: pos.x + ma.x * k, y: pos.y + ma.y * k };
 
-    const cim = pos.y - p.fitxa.aspecte.alcada * 66 * MIDA * pos.e - 30;
+    const cim = pos.y - talla(p.fitxa.aspecte.alcada) * 132 * MIDA * pos.e - 30;
     ctx.font = '900 18px Impact, "Arial Black", sans-serif';
     ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
     ctx.lineWidth = 5; ctx.strokeStyle = TINTA; ctx.fillStyle = color;
@@ -2140,7 +2145,7 @@ BC.persones = (function () {
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     ctx.translate(canvas.width / 2 - 8, canvas.height - 14);
-    const k = canvas.height / 265;
+    const k = canvas.height / 285;
     ctx.scale(k, k);
     figura(ctx, { fitxa: fitxa, estat: 'lliure', velocitat: 0, pas: 0, z: 0, mira: 1, t: 0, dur: 1 }, 0, segona, false, 0);
   }
@@ -2345,6 +2350,13 @@ BC.pantalles = (function () {
     pinta(0); pinta(1);
   }
 
+  function perAlcada(h) {
+    if (h >= 2.08) return 'molt alt. + taps, rebots i mates. − lent i li roben fàcil.';
+    if (h >= 2.02) return 'alt. + taps i rebots. − una mica lent.';
+    if (h >= 1.98) return 'mitjà. Sense grans avantatges ni problemes.';
+    return 'baix. + ràpid i bon lladre. − li tapen més i agafa menys rebots.';
+  }
+
   function pinta(j) {
     const l = llista(), f = l[tria[j]], caixa = document.getElementById('tria' + j);
     caixa.classList.toggle('llest', llestos[j]);
@@ -2360,6 +2372,7 @@ BC.pantalles = (function () {
       [['VEL', s.vel], ['EXT', s.ext], ['INT', s.int], ['DEF', s.def], ['SAL', s.sal]].map(function (x) {
         return '<div class="stat"><span>' + x[0] + '</span><i style="width:' + x[1] * 8 + '%"></i>' + x[1] + '</div>';
       }).join('') +
+      '<p><b>Alçada ' + f.aspecte.alcada.toFixed(2).replace('.', ',') + ' m:</b> ' + perAlcada(f.aspecte.alcada) + '</p>' +
       '<p>★ ' + f.habilitat.text + '</p><p>▼ ' + f.feble.text + '</p>' +
       '<p><b>' + f.superatac.nom + ':</b> ' + f.superatac.text + '. <i>Defensa: ' + f.superatac.defensa + '.</i></p>';
   }
