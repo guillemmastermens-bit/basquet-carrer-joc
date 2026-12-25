@@ -1138,6 +1138,7 @@ BC.partit = (function () {
     if (!millor) return;
     const deTir = b.deTir;
     donaPilota(M, millor.i);
+    enMans(M);
     if (deTir) {
       millor.stats.rebots++;
       carregaEnergia(millor, J.energia.rebot);
@@ -2559,7 +2560,7 @@ window.BC = window.BC || {};
           mans[p.i] = BC.persones.jugador(ctx, p, temps, mateix && p.i === 1, amb, bot, enMans && b.amo !== p.i);
         } });
       });
-      coses.push({ y: b.y + 0.02, f: function () {
+      coses.push({ y: enMans ? M.jug[b.amo].y + 0.001 : b.y + 0.02, f: function () {
         BC.persones.pilota(ctx, b, temps, enMans ? { jugador: M.jug[b.amo], ma: mans[b.amo] } : null);
       } });
       BC.efectes.pols(ctx);
@@ -2592,6 +2593,7 @@ window.BC = window.BC || {};
   }
 
   function quadre(ara) {
+    requestAnimationFrame(quadre);
     const dt = Math.min(0.1, (ara - abans) / 1000 || 0);
     abans = ara;
     if (!pausat) {
@@ -2610,7 +2612,6 @@ window.BC = window.BC || {};
       dibuixa();
       pintaMarcador();
     }
-    requestAnimationFrame(quadre);
   }
 
   function pausa() {
