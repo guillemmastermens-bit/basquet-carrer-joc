@@ -903,7 +903,7 @@ BC.partit = (function () {
     M.donaPilota = function (i) { donaPilota(M, i); };
     M.carregaEnergia = function (p, q) { carregaEnergia(p, q); };
     M.tira = function (p, op) { tira(M, p, op); };
-    M.falta = function (autor, victima, tipus) { falta(M, autor, victima, tipus); };
+    M.falta = function (autor, victima, tipus, n) { falta(M, autor, victima, tipus, n); };
     saca(M, o.primera != null ? o.primera : (M.atzar() < 0.5 ? 0 : 1), 1);
     return M;
   }
@@ -960,6 +960,7 @@ BC.partit = (function () {
     b.x = p.x + p.mira * 0.3; b.y = p.y; b.z = p.z + alt * 1.15 + (o.alt || 0);
     b.ultim = p.i;
     b.lliure = !!M.lliures;
+    if (o.esSuper) p.perSobre = false;
     b.faltaDe = null;
     const def = M.jug[1 - p.i];
     if (!M.lliures && b.blocable !== false && o.blocable !== false && def.estat === 'taponant' && def.z > 0.1 && BC.tir.distancia(p, def) < 0.85 &&
@@ -1051,6 +1052,7 @@ BC.partit = (function () {
       p.y = P.fons / 2 + (meu ? 0 : 3);
       p.z = 0;
       p.mira = i === 0 ? 1 : -1;
+      p.super.volada = p.super.muralla = 0;
       BC.jugador.quiet(p);
       BC.jugador.estat(p, 'lliure');
     });
@@ -1165,7 +1167,7 @@ BC.partit = (function () {
   // Falta en atac: entrar corrent contra un defensor plantat.
   function carrega(M) {
     const b = M.pilota;
-    if (b.estat !== 'mans') return;
+    if (M.entrena || b.estat !== 'mans') return;
     const h = M.jug[b.amo], d = M.jug[1 - b.amo];
     if (h.estat !== 'lliure' || d.estat !== 'lliure' || d.quietT < 0.45 || h.velocitat < 6) return;
     const dx = d.x - h.x, dy = d.y - h.y, dist = Math.hypot(dx, dy);
@@ -2113,6 +2115,7 @@ BC.persones = (function () {
     let p = BC.pista.projecta(b.x, b.y, b.z);
     const r = 15 * p.e;
     // Si la porta algú, va enganxada a la mà del dibuix
+    if (amo && !amo.ma) amo = null;
     if (amo) {
       if (amo.jugador.estat === 'lliure') p = { x: amo.ma.x + amo.jugador.mira * 4, y: BC.pista.projecta(b.x, b.y, b.z * 1.05).y, e: p.e };
       else p = { x: amo.ma.x + amo.jugador.mira * 6, y: amo.ma.y - r * 0.6, e: p.e };
@@ -2628,7 +2631,7 @@ window.BC = window.BC || {};
       M = BC.partit.nou(f[0], f[1], { primera: primera });
       const r = BC.pantalles.rival();
       ia = r === 'huma' ? null : BC.ia.nova(r);
-      if (r === 'entrena') BC.partit.saca(M, 0, 0.5);
+      if (r === 'entrena') { M.entrena = true; BC.partit.saca(M, 0, 0.5); }
       pausat = false;
       acumulat = 0;
     },
