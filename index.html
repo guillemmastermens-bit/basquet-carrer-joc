@@ -2,7 +2,7 @@
 <html lang="ca">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <title>Bàsquet de carrer 1 contra 1</title>
   <meta name="claude:search" content="Joc de bàsquet de carrer 1 contra 1 per a dues persones al mateix teclat, a 21 punts, en una pista de barri. Cada jugador té habilitats i un superatac. Dibuix retro de recreativa.">
   <link rel="icon" href="data:,">
@@ -64,6 +64,47 @@ td button.premuda { background: #4ddc5a; }
 input#codi { font: 400 min(7vh, 56px) Impact, "Arial Black", sans-serif; width: 7em; text-align: center; text-transform: uppercase; letter-spacing: .2em; border: 4px solid #1d1230; border-radius: 12px; background: #fff6df; color: #1d1230; }
 b.codi { display: block; font: 400 min(10vh, 80px) Impact, "Arial Black", sans-serif; letter-spacing: .25em; color: #ffe13d; user-select: all; }
 .idiomes button { font-size: min(2.2vh, 16px); }
+
+/* Mòbil */
+body.tactil { touch-action: manipulation; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+#tactil, #gira { display: none; }
+#pantalla:empty ~ #tactil { display: block; }
+#tactil .joy, #tactil button { position: fixed; z-index: 4; touch-action: none; }
+#tactil .joy { left: max(18px, env(safe-area-inset-left)); bottom: 18px; width: 34vmin; height: 34vmin; border-radius: 50%; background: rgba(29,18,48,.45); border: 3px solid rgba(255,246,223,.7); }
+#tactil .joy i { position: absolute; left: 28%; top: 28%; width: 44%; height: 44%; border-radius: 50%; background: #ffe13d; border: 3px solid #1d1230; }
+#tactil button { width: 19vmin; height: 19vmin; border-radius: 50%; padding: 0; font-size: max(11px, 3vmin); line-height: 1.1; opacity: .85; }
+#tactil button.premut { background: #ff3d81; color: #fff; }
+#tactil .t-tir { right: max(16px, env(safe-area-inset-right)); bottom: 16px; width: 24vmin; height: 24vmin; }
+#tactil .t-finta { right: calc(max(16px, env(safe-area-inset-right)) + 27vmin); bottom: 12px; }
+#tactil .t-sup { right: max(18px, env(safe-area-inset-right)); bottom: calc(16px + 27vmin); }
+#tactil .t-pausa { right: max(10px, env(safe-area-inset-right)); top: 8px; width: 11vmin; height: 11vmin; min-width: 36px; min-height: 36px; }
+body.tactil #mut { right: auto; bottom: auto; left: max(8px, env(safe-area-inset-left)); top: 8px; font-size: 11px; }
+body.tactil #pantalla:empty ~ #mut { display: none; }
+
+@media (orientation: portrait) {
+  body.tactil #gira { display: flex; position: fixed; inset: 0; z-index: 10; background: #2b1b4e; align-items: center; justify-content: center; text-align: center; padding: 20px; font: 400 28px Impact, "Arial Black", sans-serif; color: #ffe13d; }
+}
+
+@media (max-height: 520px) {
+  #pantalla { gap: 6px; padding: 6px; }
+  h1 { font-size: 13vh; } h2 { font-size: 8vh; }
+  button { font-size: 15px; border-width: 3px; }
+  .ajuda { font-size: 11px; }
+  .tria { width: 47vw; gap: 3px; box-sizing: border-box; }
+  .caixa { padding: 4px 8px; }
+  .fila { gap: 10px; }
+  .tria h3 { font-size: 14px; }
+  .tria canvas { height: 12vh; }
+  .tria ~ .ajuda, #pantalla h2 { line-height: 1; }
+  .equips span { font-size: 14px; }
+  .graella button, .equips button { font-size: 12px; }
+  .dades { font-size: 10px; gap: 1px; }
+  .stat i { height: 5px; border-width: 1px; }
+  .equip .nom { font-size: 13px; }
+  .equip .punts, .rellotge .num { font-size: 24px; }
+  .equip, .rellotge { padding: 2px 8px; }
+  table { font-size: 13px; } td, th { padding: 1px 12px; }
+}
 </style>
 </head>
 <body>
@@ -79,6 +120,12 @@ window.BC = window.BC || {};
 (function () {
   const IDIOMES = ['ca', 'en', 'es'];
   const TEXTOS = {
+ "TIR / TAP": ["SHOOT / BLOCK", "TIRO / TAPÓN"],
+ "FINTA / ROBA": ["FAKE / STEAL", "FINTA / ROBA"],
+ "Gira el mòbil per jugar": ["Turn your phone to play", "Gira el móvil para jugar"],
+ "Per jugar contra un amic, fes servir 1 CONTRA 1 ONLINE.": ["To play a friend, use 1 ON 1 ONLINE.", "Para jugar contra un amigo, usa 1 CONTRA 1 ONLINE."],
+ "Toca les fletxes per canviar d'equip i toca un jugador per triar-lo.": ["Tap the arrows to change team and tap a player to pick.", "Toca las flechas para cambiar de equipo y toca un jugador para elegirlo."],
+
  "BÀSQUET DE CARRER": [
   "STREET BASKETBALL",
   "BALONCESTO CALLEJERO"
@@ -3586,10 +3633,10 @@ BC.pantalles = (function () {
   }
 
   function comJugar() {
-    posa('rival', '<h2>' + t('COM VOLS JUGAR?') + '</h2><div class="fila">' + boto('huma', t('1 CONTRA 1')) + '</div>' +
+    posa('rival', '<h2>' + t('COM VOLS JUGAR?') + '</h2>' + (BC.tactil.actiu ? '' : '<div class="fila">' + boto('huma', t('1 CONTRA 1')) + '</div>') +
       '<h3>' + t('1 CONTRA LA IA') + '</h3><div class="fila">' + boto('facil', t('FÀCIL')) + boto('normal', t('NORMAL')) + boto('dificil', t('DIFÍCIL')) +
       '</div><div class="fila">' + boto('entrena', t('ENTRENAMENT')) + '</div>' + boto('portada', t('ENRERE')) +
-      '<p class="ajuda">' + t('1 contra 1: dos jugadors al mateix teclat. Entrenament: el rival no es mou.') + '</p>', true);
+      '<p class="ajuda">' + t(BC.tactil.actiu ? 'Per jugar contra un amic, fes servir 1 CONTRA 1 ONLINE.' : '1 contra 1: dos jugadors al mateix teclat. Entrenament: el rival no es mou.') + '</p>', true);
     el.querySelector('button').focus();
   }
   const contraIA = function () { return rival !== 'huma' && rival !== 'online'; };
@@ -3695,7 +3742,7 @@ BC.pantalles = (function () {
         '<div class="graella">' + [0, 1, 2].map(function (n) {
           return '<button type="button" data-a="tria" data-j="' + j + '" data-n="' + n + '"></button>';
         }).join('') + '</div><canvas width="220" height="220"></canvas><div class="dades"></div></div>';
-    }).join('') + '</div><p class="ajuda">' + (enLinia()
+    }).join('') + '</div><p class="ajuda">' + (BC.tactil.actiu ? t('Toca les fletxes per canviar d\'equip i toca un jugador per triar-lo.') : enLinia()
         ? t("Tria el teu jugador. Amunt / avall canvia d'equip, esquerra / dreta de jugador, {0} confirma i {1} desfà.", tecla(0, 'tir'), tecla(0, 'finta'))
         : contraIA()
           ? t("Amunt / avall canvia d'equip, esquerra / dreta de jugador. Confirma amb {0} i després tria el rival igual.", tecla(0, 'tir'))
@@ -3757,7 +3804,7 @@ BC.pantalles = (function () {
     if (llestos[0] && llestos[1]) {
       elegits = [fitxaDe(0), fitxaDe(1)];
       revenjaDe = null;
-      if (enLinia()) comencaPartit(null); else controls(null);
+      if (enLinia()) comencaPartit(null); else if (BC.tactil.actiu) { partit(); iniciar(elegits, revenjaDe); } else controls(null);
     }
   }
 
@@ -3787,7 +3834,7 @@ BC.pantalles = (function () {
 
   function pausa() {
     posa('pausa', '<h2>' + t(enLinia() ? 'MENÚ' : 'PAUSA') + '</h2>' + boto('continua', t('CONTINUAR')) +
-      (enLinia() ? '<p class="ajuda">' + t("Online el partit no s'atura.") + '</p>' : boto('veurecontrols', t('CONTROLS'))) + boto('surt', t('SORTIR')), true);
+      (enLinia() ? '<p class="ajuda">' + t("Online el partit no s'atura.") + '</p>' : BC.tactil.actiu ? '' : boto('veurecontrols', t('CONTROLS'))) + boto('surt', t('SORTIR')), true);
   }
 
   function final(M) {
@@ -3912,6 +3959,73 @@ BC.pantalles = (function () {
     connecta: function (f) { iniciar = f.iniciar; reprendre = f.reprendre; sortir = f.sortir; },
     preselecciona: function (e) { elegits = e; }
   };
+})();
+</script>
+  <script>
+// Controls de pantalla per a mòbil: fan el mateix que les tecles del jugador 1.
+window.BC = window.BC || {};
+
+BC.tactil = (function () {
+  // ?tactil=1 els força en un ordinador, per provar
+  const actiu = window.matchMedia('(pointer: coarse)').matches || /[?&]tactil=1/.test(location.search);
+  const api = { actiu: actiu, pinta: function () {} };
+  if (!actiu) return api;
+  document.body.classList.add('tactil');
+
+  const arrel = document.createElement('div');
+  arrel.id = 'tactil';
+  arrel.innerHTML = '<div class="joy"><i></i></div>' +
+    '<button type="button" class="t-tir"></button><button type="button" class="t-finta"></button>' +
+    '<button type="button" class="t-sup"></button><button type="button" class="t-pausa">II</button>';
+  document.body.appendChild(arrel);
+  const gira = document.createElement('div');
+  gira.id = 'gira';
+  document.body.appendChild(gira);
+
+  const tecla = function (a) { return BC.teclat.mapes()[0][a]; };
+  const prem = function (a, si) { if (si) BC.teclat.baixa(tecla(a)); else BC.teclat.puja(tecla(a)); };
+
+  // Joystick: 8 direccions
+  const joy = arrel.querySelector('.joy'), bola = joy.firstChild;
+  let dit = null;
+  function mou(e) {
+    const r = joy.getBoundingClientRect(), R = r.width / 2;
+    let x = (e.clientX - r.left - R) / R, y = (e.clientY - r.top - R) / R;
+    const n = Math.hypot(x, y);
+    if (n > 1) { x /= n; y /= n; }
+    bola.style.transform = 'translate(' + x * R * 0.55 + 'px,' + y * R * 0.55 + 'px)';
+    prem('dreta', x > 0.35); prem('esquerra', x < -0.35); prem('avall', y > 0.35); prem('amunt', y < -0.35);
+  }
+  function deixa(e) {
+    if (e.pointerId !== dit) return;
+    dit = null;
+    bola.style.transform = '';
+    ['amunt', 'avall', 'esquerra', 'dreta'].forEach(function (a) { prem(a, false); });
+  }
+  joy.addEventListener('pointerdown', function (e) { e.preventDefault(); BC.so.engega(); dit = e.pointerId; joy.setPointerCapture(dit); mou(e); });
+  joy.addEventListener('pointermove', function (e) { if (e.pointerId === dit) mou(e); });
+  ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(function (t) { joy.addEventListener(t, deixa); });
+
+  [['.t-tir', 'tir'], ['.t-finta', 'finta'], ['.t-sup', 'sup']].forEach(function (b) {
+    const el = arrel.querySelector(b[0]);
+    el.addEventListener('pointerdown', function (e) { e.preventDefault(); BC.so.engega(); el.setPointerCapture(e.pointerId); el.classList.add('premut'); prem(b[1], true); });
+    ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(function (t) {
+      el.addEventListener(t, function () { el.classList.remove('premut'); prem(b[1], false); });
+    });
+  });
+  arrel.querySelector('.t-pausa').addEventListener('click', function () {
+    window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Escape' }));
+  });
+  arrel.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+
+  api.pinta = function () {
+    arrel.querySelector('.t-tir').textContent = BC.t('TIR / TAP');
+    arrel.querySelector('.t-finta').textContent = BC.t('FINTA / ROBA');
+    arrel.querySelector('.t-sup').textContent = 'SUPER';
+    gira.textContent = '⟳ ' + BC.t('Gira el mòbil per jugar');
+  };
+  api.pinta();
+  return api;
 })();
 </script>
   <script>
@@ -4092,7 +4206,7 @@ window.BC = window.BC || {};
   });
 
   let callat = false;
-  function pintaMut() { botoMut.textContent = BC.t(callat ? 'SO: NO (M)' : 'SO: SÍ (M)'); }
+  function pintaMut() { BC.tactil.pinta(); botoMut.textContent = BC.t(callat ? 'SO: NO (M)' : 'SO: SÍ (M)'); }
   function mut() { callat = BC.so.canviaMut(); pintaMut(); }
   BC.enCanviIdioma = pintaMut;
   pintaMut();
