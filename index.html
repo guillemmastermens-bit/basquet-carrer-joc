@@ -60,6 +60,9 @@ td button.premuda { background: #4ddc5a; }
 .barra b { display: block; height: 100%; background: #ff3d81; }
 .barra.plena b { background: #ffe13d; animation: brilla .4s infinite alternate; }
 @keyframes brilla { to { filter: brightness(1.6); } }
+
+input#codi { font: 400 min(7vh, 56px) Impact, "Arial Black", sans-serif; width: 7em; text-align: center; text-transform: uppercase; letter-spacing: .2em; border: 4px solid #1d1230; border-radius: 12px; background: #fff6df; color: #1d1230; }
+b.codi { display: block; font: 400 min(10vh, 80px) Impact, "Arial Black", sans-serif; letter-spacing: .25em; color: #ffe13d; user-select: all; }
 </style>
 </head>
 <body>
@@ -115,6 +118,11 @@ BC.ajustos.joc = {
   energia: { cistella: 20, tap: 25, robatori: 20, rebot: 10, encaixar: 10 },
   gravetat: 9.8
 };
+
+// Forma de cada jugador, d'uns -1,5 a 1,6: anivella el joc sense tocar les barres. Positiu ajuda, negatiu frena.
+// Surt de simulacions de tots contra tots; 0 si no hi és.
+BC.ajustos.equilibri = { adebayo: -0.89, amen: -0.61, anunoby: -0.43, barry: 0.18, bird: 0.98, brown: -0.25, brunson: -0.12, butler: -0.23, buzelis: -0.65, castle: -0.49, chamberlain: 0.26, chet: -0.28, christie: 0.08, curry: 0.02, dirk: 0.86, doncic: 0.02, duncan: -0.09, durant: 0.27, english: -0.01, erving: 0.05, ewing: 0.29, flagg: -0.74, fox: -0.45, frazier: -0.51, george: -0.06, giannis: -0.05, ginobili: -0.37, gordon: -0.62, hakeem: -0.58, hardaway: -0.48, harden: -0.37, iverson: -0.32, jokic: 0.84, jordan: -0.25, jwill: -0.39, kareem: 0.75, kemp: -0.02, kessler: 0.39, kidd: -0.4, klay: 0.3, kobe: -0.17, lebron: -0.07, magic: -0.32, maxey: -0.38, melo: 0.21, mourning: -0.25, mullin: 0.71, murray: -0.43, mutombo: 0.41, nash: -0.05, payton: -0.53, pierce: 0.11, pippen: -0.45, podziemski: -1.45, powell: 0.07, reaves: -0.11, reed: 0.54, risacher: 0.05, robinson: -0.19, rodman: -0.4, russell: -0.43, sengun: -0.06, shai: -0.17, shaq: 0.18, tatum: -0.53, towns: -0.35, wade: -0.39, wemby: 0.53, westbrook: -0.27, white: -0.66, wilson: 0.02, yao: 1.58 };
+BC.forma = function (p) { return BC.ajustos.equilibri[p.fitxa.id] || 0; };
 </script>
   <script>
 // Equips i fitxes dels 12 jugadors. Les estadístiques sumen 32 a tots.
@@ -533,7 +541,7 @@ BC.tir = (function () {
       let perd = 0.5 * (1 - dr / J.defensorDistancia);
       if (p.fitxa.habilitat.id === 'contraMoneda') perd *= 0.5;
       const dif = rival.fitxa.aspecte.alcada - p.fitxa.aspecte.alcada;
-      perd = Math.max(0, Math.min(0.75, perd * (1 + dif * 5)));
+      perd = Math.min(0.7, perd * Math.max(0.7, Math.min(1.5, 1 + dif * 1.5)));
       m *= 1 - perd;
       if (p.fitxa.feble.id === 'pressionable') m *= 0.6;
     }
@@ -595,6 +603,7 @@ BC.jugador = (function () {
     if (p.fitxa.feble.id === 'defensaLenta' && M.pilota.amo === 1 - p.i) v *= 0.85;
     if (p.fitxa.habilitat.id === 'campObert' && p.corrent > 0.6) v *= 1.2;
     if (p.super.turbo > 0) v *= 1.4;
+    v *= 1 + 0.12 * BC.forma(p);
     if (M.pilota.amo === p.i) v *= 0.94;
     return v * p.factor;
   }
@@ -609,7 +618,7 @@ BC.jugador = (function () {
     const n = Math.hypot(inp.x, inp.y) || 1;
     const max = velocitatMaxima(p, M);
     const tx = inp.x / n * max, ty = inp.y / n * max * 0.85;
-    const acc = (p.fitxa.feble.id === 'lent' ? 30 : 75) * dt;
+    const acc = (p.fitxa.feble.id === 'lent' ? 55 : 75) * dt;
     const dx = tx - p.vx, dy = ty - p.vy, d = Math.hypot(dx, dy);
     if (d <= acc) { p.vx = tx; p.vy = ty; }
     else { p.vx += dx / d * acc; p.vy += dy / d * acc; }
@@ -641,10 +650,10 @@ BC.jugador = (function () {
       p.perSobre = false;
       // Si ets prou més alt i el rival és al mig, li fas el mate per damunt
       const enMig = BC.tir.distancia(rival, c) < BC.tir.distancia(p, c) + 0.3 && BC.tir.distancia(p, rival) < 2.2;
-      if (esmaixa && enMig && p.fitxa.aspecte.alcada >= rival.fitxa.aspecte.alcada + 0.07) {
+      if (esmaixa && enMig && p.fitxa.stats.sal >= 6 && p.fitxa.aspecte.alcada >= rival.fitxa.aspecte.alcada + 0.12) {
         p.perSobre = true;
         p.salt = 1.75;
-        BC.jugador.estat(rival, 'parat', 0.6);
+        BC.jugador.estat(rival, 'parat', 0.25);
         quiet(rival);
       }
       p.tirat = false;
@@ -703,7 +712,7 @@ BC.jugador = (function () {
     const possible = M.pilota.amo === o.i && BC.tir.distancia(p, o) < abast && o.z < 0.2 &&
       (o.estat === 'lliure' || o.estat === 'carregant' || o.estat === 'parat');
     const alt = (o.fitxa.aspecte.alcada - p.fitxa.aspecte.alcada) * 0.5;
-    if (possible && M.atzar() < J.robarBase + J.robarPerDef * p.fitxa.stats.def + alt) {
+    if (possible && M.atzar() < J.robarBase + J.robarPerDef * p.fitxa.stats.def + alt + 0.07 * BC.forma(p)) {
       M.donaPilota(p.i);
       estat(o, 'parat', 0.45);
       estat(p, 'robant', 0.2);
@@ -775,7 +784,7 @@ BC.jugador = (function () {
           p.tirat = true;
           if (amb) {
             M.tira(p, {
-              prob: p.esmaix ? 0.96 : 0.7 + 0.025 * p.fitxa.stats.int, blocable: !p.perSobre, punts: p.punts,
+              prob: p.esmaix ? (p.perSobre ? 0.85 : 0.92) : 0.7 + 0.025 * p.fitxa.stats.int, punts: p.punts,
               temps: p.esmaix ? 0.14 : 0.45, esmaix: p.esmaix
             });
           }
@@ -878,7 +887,7 @@ BC.superatacs = (function () {
         p.z = Math.min(1, t * 4);
         if (t < 0.25) return;
         if (!T().dinsZona(p.i, p.x, p.y)) { dispara(p, M, { prob: 0.3 }); return; }
-        dispara(p, M, { prob: dRival(p, M) < 0.9 ? 0.55 : 0.9, alt: 1.3, temps: 0.9, blocable: false });
+        dispara(p, M, { prob: dRival(p, M) < 0.9 ? 0.5 : 0.8, alt: 1.3, temps: 0.9, blocable: false });
       }
     },
     mamba: {
@@ -995,7 +1004,7 @@ BC.superatacs = (function () {
           return;
         }
         llisca(p, p.desti, k); p.z = 1.4 * Math.sin(k * Math.PI / 2);
-        if (k >= 1) dispara(p, M, { prob: 0.95, temps: 0.14, blocable: false, esmaix: true });
+        if (k >= 1) dispara(p, M, { prob: 0.88, temps: 0.14, blocable: false, esmaix: true });
       }
     },
     ratxa: {
@@ -1114,7 +1123,7 @@ BC.partit = (function () {
   function tira(M, p, o) {
     const b = M.pilota, c = BC.tir.objectiu(p.i);
     const alt = p.fitxa.aspecte.alcada;
-    b.x = p.x + p.mira * 0.3; b.y = p.y; b.z = p.z + alt * 1.15 + (alt - 2) * 1.5 + (o.alt || 0);
+    b.x = p.x + p.mira * 0.3; b.y = p.y; b.z = p.z + alt * 1.15 + (alt - 2) * 0.6 + (o.alt || 0);
     b.ultim = p.i;
     b.lliure = !!M.lliures;
     if (o.esSuper) p.perSobre = false;
@@ -1124,7 +1133,7 @@ BC.partit = (function () {
         M.atzar() < J.faltaTap) b.faltaDe = def.i;
     const d = BC.tir.distancia(b, c);
     b.T = o.temps || 0.55 + d * 0.042;
-    b.encert = M.atzar() < o.prob;
+    b.encert = M.atzar() < Math.min(0.97, o.prob * (1 + 0.25 * BC.forma(p)));
     b.punts = o.punts;
     b.tirador = p.i;
     b.blocable = o.blocable !== false;
@@ -1160,13 +1169,15 @@ BC.partit = (function () {
     if (d.fitxa.habilitat.id === 'tapLlarg') abast += 0.5;
     if (d.fitxa.habilitat.id === 'tapDarrere' && BC.tir.distancia(d, c) > BC.tir.distancia(s, c)) abast += 0.6;
     if (muralla) abast = 2.6;
-    const ma = d.z + d.fitxa.aspecte.alcada * 1.25 + 0.6 + (muralla ? 0.8 : 0);
+    const ma = d.z + d.fitxa.aspecte.alcada * 1.25 + 0.9 + (muralla ? 0.8 : 0);
     if (Math.hypot(d.x - b.x, d.y - b.y) > abast || ma < b.z) return;
     b.tapProvat = true;
     let prob = J.tapBase + J.tapPerDef * d.fitxa.stats.def +
-      Math.max(-0.25, Math.min(0.25, (d.fitxa.aspecte.alcada - s.fitxa.aspecte.alcada) * 1.5));
+      Math.max(-0.2, Math.min(0.2, d.fitxa.aspecte.alcada - s.fitxa.aspecte.alcada)) + 0.15 * BC.forma(d);
     if (s.fitxa.habilitat.id === 'tirAlt' && BC.tir.distancia(s, c) < 3) prob *= 0.4;
     if (s.fitxa.feble.id === 'saltaPoc') prob += 0.25;
+    prob = Math.max(0.25, Math.min(0.85, prob));      // ningú és intapable ni ho tapa tot
+    if (s.perSobre && s.estat === 'safata') prob *= 0.6;
     if (muralla || M.atzar() < prob) tapona(M, d);
   }
 
@@ -1291,9 +1302,9 @@ BC.partit = (function () {
       if (p.estat !== 'lliure' && p.estat !== 'aire' && p.estat !== 'taponant' && p.estat !== 'robant') return;
       const bo = p.fitxa.habilitat.id === 'rebotejador';
       const d = Math.hypot(p.x - b.x, p.y - b.y);
-      const ma = p.z + p.fitxa.aspecte.alcada * 1.2 + (bo ? 0.5 : 0);
-      const dEfectiva = d - (bo ? 0.5 : 0) - (p.fitxa.aspecte.alcada - 2) * 2;
-      if (d < (bo ? 1.3 : 0.8) && b.z < ma && dEfectiva < md) { millor = p; md = dEfectiva; }
+      const ma = p.z + p.fitxa.aspecte.alcada * 1.2 + (bo ? 0.3 : 0);
+      const dEfectiva = d - (bo ? 0.2 : 0) - (p.fitxa.aspecte.alcada - 2) - 0.3 * BC.forma(p);
+      if (d < (bo ? 1 : 0.8) && b.z < ma && dEfectiva < md) { millor = p; md = dEfectiva; }
     });
     if (!millor) return;
     const deTir = b.deTir;
@@ -1701,10 +1712,18 @@ BC.pista = (function () {
     forma(ctx, punts, color, 4);
   }
 
+  // noms: els dos jugadors del partit, o buit als menús.
+  let noms = null;
+  function grafitAjustat(ctx, text, x, y, gir, color) {
+    ctx.font = 'italic 66px Impact, "Arial Black", sans-serif';
+    const mida = Math.min(66, 66 * 390 / ctx.measureText(text).width);
+    grafit(ctx, text, x, y, mida, gir, color, '#ffffff');
+  }
+
   function grafits(ctx) {
-    grafit(ctx, 'EL BARRI', 390, 372, 66, -0.05, '#38e1ff', '#ffffff');
+    grafitAjustat(ctx, noms ? noms[0] : 'STREET', 390, 372, -0.05, '#38e1ff');
     grafit(ctx, '1 VS 1', 800, 368, 74, 0.03, '#ffe13d', '#ff3d81');
-    grafit(ctx, 'A 21!', 1205, 374, 66, -0.04, '#8dff5a', '#ffffff');
+    grafitAjustat(ctx, noms ? noms[1] : 'BALL', 1205, 374, -0.04, '#8dff5a');
     estrella(ctx, 215, 362, 30, '#ff3d81');
     estrella(ctx, 562, 396, 18, '#8dff5a');
     estrella(ctx, 1042, 350, 20, '#38e1ff');
@@ -1962,10 +1981,6 @@ BC.pista = (function () {
     ctx.beginPath();
     ctx.moveTo(-62, 0); ctx.lineTo(62, 0); ctx.moveTo(0, -62); ctx.lineTo(0, 62);
     ctx.lineWidth = 5; ctx.stroke();
-    ctx.font = 'italic 46px Impact, "Arial Black", sans-serif';
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.lineJoin = 'round'; ctx.lineWidth = 10; ctx.strokeText('EL BARRI', 0, 4);
-    ctx.fillStyle = LINIA; ctx.fillText('EL BARRI', 0, 4);
     ctx.restore();
   }
 
@@ -1988,7 +2003,8 @@ BC.pista = (function () {
     tanquesLaterals(ctx);
   }
 
-  return { AMPLE: AMPLE, ALT: ALT, UNITAT: UNITAT, projecta: projecta, fons: fons, cistella: cistella };
+  return {
+    posaNoms: function (n) { noms = n; }, AMPLE: AMPLE, ALT: ALT, UNITAT: UNITAT, projecta: projecta, fons: fons, cistella: cistella };
 })();
 </script>
   <script>
@@ -2446,6 +2462,177 @@ BC.so = (function () {
 })();
 </script>
   <script>
+// Connexió directa entre dos navegadors (WebRTC). Només per trobar-se es fa servir un servei
+// públic de missatges (ntfy.sh): hi passa la descripció de la connexió, amb l'adreça de xarxa de cadascú.
+window.BC = window.BC || {};
+
+BC.xarxa = (function () {
+  // Dos servidors públics alhora (protocol MQTT), per si un no funciona.
+  const SERVEIS = ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt'];
+  const PREFIX = 'basquet-carrer-1c1/';
+  const LLETRES = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';   // sense 0/O ni 1/I/L
+  const UTF = new TextEncoder(), TEXT = new TextDecoder();
+
+  function paraula(s) { const b = UTF.encode(s); return [b.length >> 8, b.length & 255].concat(Array.from(b)); }
+
+  function paquet(tipus, cos) {
+    const cap = [tipus];
+    let n = cos.length;
+    do { cap.push((n % 128) | (n > 127 ? 128 : 0)); n = Math.floor(n / 128); } while (n);
+    return new Uint8Array(cap.concat(cos));
+  }
+
+  // Obre una connexió MQTT. llest(ws) quan s'ha acceptat; missatge(text) per cada publicació rebuda.
+  function mqtt(url, llest, missatge) {
+    const ws = new WebSocket(url, 'mqtt');
+    ws.binaryType = 'arraybuffer';
+    let buit = [], batec = null;
+    ws.onopen = function () {
+      const id = 'bc' + Math.random().toString(36).slice(2, 12);
+      ws.send(paquet(0x10, paraula('MQTT').concat([4, 2, 0, 60], paraula(id))));
+    };
+    ws.onclose = function () { clearInterval(batec); };
+    ws.onmessage = function (e) {
+      buit = buit.concat(Array.from(new Uint8Array(e.data)));
+      for (;;) {                                        // pot arribar més d'un paquet, o mig
+        let n = 0, k = 1, i = 1, c;
+        do { if (i >= buit.length) return; c = buit[i++]; n += (c & 127) * k; k *= 128; } while (c & 128);
+        if (buit.length < i + n) return;
+        const tipus = buit[0] >> 4, cos = buit.slice(i, i + n);
+        buit = buit.slice(i + n);
+        if (tipus === 2) { batec = setInterval(function () { ws.send(paquet(0xC0, [])); }, 30000); llest(ws); }
+        else if (tipus === 3 && missatge) {
+          const m = cos.slice(2 + (cos[0] << 8) + cos[1]);
+          if (m.length) missatge(TEXT.decode(new Uint8Array(m)));
+        }
+      }
+    };
+    return ws;
+  }
+
+  // Els missatges queden guardats al servidor (retain) fins que s'esborren amb un de buit.
+  function publicacio(tema, text) { return paquet(0x31, paraula(PREFIX + tema).concat(Array.from(UTF.encode(text)))); }
+
+  const senyal = {
+    publica: function (tema, text) {
+      return new Promise(function (fet, falla) {
+        let pendents = SERVEIS.length;
+        SERVEIS.forEach(function (url) {
+          let ok = false;
+          const ws = mqtt(url, function (w) {
+            w.send(publicacio(tema, text));
+            ok = true; fet(); setTimeout(function () { w.close(); }, 500);
+          });
+          const limit = setTimeout(function () { ws.close(); }, 6000);
+          ws.addEventListener('close', function () {
+            clearTimeout(limit);
+            if (!ok && --pendents === 0) falla(new Error('servei'));
+          });
+        });
+      });
+    },
+    escolta: function (tema, rep) {
+      const obertes = SERVEIS.map(function (url) {
+        return mqtt(url, function (w) {
+          w.send(paquet(0x82, [0, 1].concat(paraula(PREFIX + tema), [0])));
+        }, rep);
+      });
+      return function () { obertes.forEach(function (w) { w.close(); }); };
+    }
+  };
+
+  let pc = null, canal = null, para = null, avisa = null, codiPropi = null;
+
+  function tanca() {
+    if (para) para();
+    const vell = pc;
+    pc = canal = para = avisa = null;
+    if (vell) vell.close();
+  }
+
+  function prepara(f) {
+    tanca();
+    avisa = f;
+    const meu = new RTCPeerConnection({ iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] });
+    pc = meu;
+    meu.onconnectionstatechange = function () {
+      if (pc === meu && meu.connectionState === 'failed') perdut();
+    };
+  }
+
+  function perdut() { const f = avisa; tanca(); if (f) f.tancat(); }
+
+  function obre(c) {
+    canal = c;
+    const obert = function () {
+      if (para) para(); para = null;
+      if (codiPropi) {
+        [codiPropi + '-oferta', codiPropi + '-resposta'].forEach(function (t) { BC.xarxa.senyal.publica(t, '').catch(function () {}); });
+        codiPropi = null;
+      }
+      if (avisa) avisa.connectat();
+    };
+    c.onopen = obert;
+    c.onmessage = function (e) { if (avisa) avisa.rep(JSON.parse(e.data)); };
+    c.onclose = function () { if (canal === c) perdut(); };
+  }
+
+  // Espera que el navegador hagi trobat les seves adreces (com a molt 3 segons).
+  function completa(meu) {
+    return new Promise(function (fet) {
+      if (meu.iceGatheringState === 'complete') return fet();
+      meu.addEventListener('icegatheringstatechange', function () { if (meu.iceGatheringState === 'complete') fet(); });
+      setTimeout(fet, 3000);
+    });
+  }
+
+  function publica(tema, meu) {
+    return completa(meu).then(function () { return BC.xarxa.senyal.publica(tema, JSON.stringify(meu.localDescription)); });
+  }
+
+  // f: { codi, connectat, rep, tancat, error }
+  function genera(f) {
+    prepara(f);
+    const meu = pc;
+    let codi = '';
+    crypto.getRandomValues(new Uint8Array(6)).forEach(function (n) { codi += LLETRES[n % LLETRES.length]; });
+    codiPropi = codi;
+    obre(meu.createDataChannel('joc'));
+    meu.createOffer().then(function (o) { return meu.setLocalDescription(o); })
+      .then(function () { return publica(codi + '-oferta', meu); })
+      .then(function () {
+        if (pc !== meu) return;
+        para = BC.xarxa.senyal.escolta(codi + '-resposta', function (t) {
+          if (pc === meu && !meu.currentRemoteDescription) meu.setRemoteDescription(JSON.parse(t)).catch(f.error);
+        });
+        f.codi(codi);
+      }).catch(function (e) { if (pc === meu) f.error(e); });
+  }
+
+  function entra(codi, f) {
+    prepara(f);
+    const meu = pc;
+    let rebuda = false;
+    const espera = setTimeout(function () { if (pc === meu && !rebuda) { tanca(); f.error(new Error('codi')); } }, 8000);
+    meu.ondatachannel = function (e) { obre(e.channel); };
+    para = BC.xarxa.senyal.escolta(codi + '-oferta', function (t) {
+      if (pc !== meu || rebuda) return;
+      rebuda = true;
+      clearTimeout(espera);
+      meu.setRemoteDescription(JSON.parse(t))
+        .then(function () { return meu.createAnswer(); })
+        .then(function (r) { return meu.setLocalDescription(r); })
+        .then(function () { return publica(codi + '-resposta', meu); })
+        .catch(function (e) { if (pc === meu) f.error(e); });
+    });
+  }
+
+  function envia(dades) { if (canal && canal.readyState === 'open') canal.send(JSON.stringify(dades)); }
+
+  return { genera: genera, entra: entra, envia: envia, tanca: tanca, senyal: senyal };
+})();
+</script>
+  <script>
 // Menús i pas d'una pantalla a l'altra.
 window.BC = window.BC || {};
 
@@ -2464,7 +2651,7 @@ BC.pantalles = (function () {
   const tecla = function (j, a) { return BC.teclat.nom(BC.teclat.mapes()[j][a]); };
 
   function portada() {
-    posa('portada', '<h1>BÀSQUET DE CARRER<br>1 CONTRA 1</h1>' + boto('jugar', 'JUGAR') +
+    posa('portada', '<h1>BÀSQUET DE CARRER<br>1 CONTRA 1</h1>' + boto('jugar', 'JUGAR') + boto('online', '1 CONTRA 1 ONLINE') +
       '<p class="ajuda">Contra un amic o contra l\'ordinador. El primer que arriba a 21 guanya.</p>');
     el.querySelector('button').focus();
   }
@@ -2476,7 +2663,86 @@ BC.pantalles = (function () {
       '<p class="ajuda">1 contra 1: dos jugadors al mateix teclat. Entrenament: el rival no es mou.</p>', true);
     el.querySelector('button').focus();
   }
-  const contraIA = function () { return rival !== 'huma'; };
+  const contraIA = function () { return rival !== 'huma' && rival !== 'online'; };
+
+  // ---------- Online: l'amfitrió (jugador 1) mana; el convidat envia el que vol fer ----------
+
+  let jo = 0;                              // 0 amfitrió, 1 convidat
+  const enLinia = function () { return rival === 'online'; };
+
+  function online(avis) {
+    BC.xarxa.tanca();
+    rival = 'online';
+    posa('online', '<h2>1 CONTRA 1 ONLINE</h2>' + (avis ? '<p class="ajuda">' + avis + '</p>' : '') +
+      boto('genera', 'GENERAR CODI') + boto('posacodi', 'POSAR CODI') + boto('portada', 'ENRERE') +
+      '<p class="ajuda">Un genera el codi i el passa a l\'altre. Cadascú juga al seu ordinador.</p>', true);
+  }
+
+  function espera(titol, text) {
+    posa('espera', '<h2>' + titol + '</h2><p class="ajuda">' + text + '</p>' + boto('online', 'CANCEL·LAR'), true);
+  }
+
+  function formulari() {
+    posa('codi', '<h2>POSA EL CODI</h2><input id="codi" maxlength="6" autocomplete="off" spellcheck="false" aria-label="Codi">' +
+      boto('connecta', 'CONNECTAR') + boto('online', 'ENRERE'), true);
+    el.querySelector('input').focus();
+  }
+
+  const xarxaCridades = {
+    codi: function (c) {
+      espera('EL TEU CODI', 'Passa\'l al teu amic i espera aquí.<br><b class="codi">' + c + '</b>');
+    },
+    connectat: function () {
+      if (jo === 0) modes(); else espera('CONNECTAT!', 'L\'amfitrió està triant el mode.');
+    },
+    rep: function (m) { rebut(m); },
+    tancat: function () { sortir(); online('S\'ha perdut la connexió.'); },
+    error: function (e) {
+      online(e && e.message === 'codi' ? 'No hi ha cap partida amb aquest codi.'
+        : 'No s\'ha pogut connectar. Comproveu la connexió a internet.');
+    }
+  };
+
+  function genera() { jo = 0; espera('UN MOMENT…', 'Preparant el codi.'); BC.xarxa.genera(xarxaCridades); }
+
+  function connecta() {
+    const c = el.querySelector('input').value.trim().toUpperCase();
+    if (c.length !== 6) return;
+    jo = 1;
+    espera('CONNECTANT…', 'Codi ' + c);
+    BC.xarxa.entra(c, xarxaCridades);
+  }
+
+  function enviaTria() { BC.xarxa.envia({ t: 'tria', mode: mode, tria: tria, llestos: llestos }); }
+
+  function comencaPartit(primera) {
+    BC.xarxa.envia({ t: 'comenca', ids: [elegits[0].id, elegits[1].id] });
+    partit();
+    iniciar(elegits, primera);
+  }
+
+  function rebut(m) {
+    if (jo === 0) {                        // l'amfitrió rep el que demana el convidat
+      if (m.t === 'entrada') { rebEntrada(m.e); return; }
+      if (actual !== 'tria') return;
+      if (m.t === 'mou') mou(1, m.d);
+      else if (m.t === 'ok') confirma(1);
+      else if (m.t === 'no') desfes(1);
+      else if (m.t === 'tria') { if (!llestos[1]) { tria[1].n = m.n; confirma(1); } }
+    } else {
+      if (m.t === 'tria') {
+        mode = m.mode; tria = m.tria;
+        if (actual !== 'tria') obreTria();
+        llestos = m.llestos; pinta(0); pinta(1);
+      } else if (m.t === 'comenca') {
+        elegits = m.ids.map(BC.fitxa);
+        partit(); iniciar(elegits, 0);
+      } else if (m.t === 'estat') rebEstat(m);
+    }
+  }
+  let rebEstat = function () {}, rebEntrada = function () {};
+
+  function desfes(j) { llestos[j] = false; pinta(0); pinta(1); if (enLinia()) enviaTria(); }
 
   function modes() {
     posa('mode', '<h2>TRIEU EL MODE</h2><div class="fila">' + boto('llegendes', 'LLEGENDES') + boto('actuals', 'ACTUALS') +
@@ -2492,19 +2758,23 @@ BC.pantalles = (function () {
   function obreTria() {
     tria = tria || [{ e: 0, n: 0 }, { e: 1, n: 0 }];
     llestos = [false, false];
+    if (enLinia()) mode = mode || 'llegendes';
     posa('tria', '<h2>TRIEU EQUIP I JUGADOR</h2><div class="fila">' + [0, 1].map(function (j) {
-      return '<div class="caixa tria" id="tria' + j + '"><h3 class="j' + (j + 1) + '">' + (j && contraIA() ? 'RIVAL (IA)' : 'JUGADOR ' + (j + 1)) + '</h3>' +
+      return '<div class="caixa tria" id="tria' + j + '"><h3 class="j' + (j + 1) + '">' + (j && contraIA() ? 'RIVAL (IA)' : 'JUGADOR ' + (j + 1) + (enLinia() && j === jo ? ' (TU)' : '')) + '</h3>' +
         '<div class="equips"><button type="button" data-a="equip" data-j="' + j + '" data-d="-1">◀</button><span class="gran"></span>' +
         '<button type="button" data-a="equip" data-j="' + j + '" data-d="1">▶</button></div>' +
         '<div class="graella">' + [0, 1, 2].map(function (n) {
           return '<button type="button" data-a="tria" data-j="' + j + '" data-n="' + n + '"></button>';
         }).join('') + '</div><canvas width="220" height="220"></canvas><div class="dades"></div></div>';
-    }).join('') + '</div><p class="ajuda">' + (contraIA()
+    }).join('') + '</div><p class="ajuda">' + (enLinia()
+        ? 'Tria el teu jugador. Amunt / avall canvia d\'equip, esquerra / dreta de jugador, ' + tecla(0, 'tir') + ' confirma i ' + tecla(0, 'finta') + ' desfà.'
+        : contraIA()
         ? 'Amunt / avall canvia d\'equip, esquerra / dreta de jugador. Confirma amb ' + tecla(0, 'tir') + ' i després tria el rival igual.'
         : 'Amunt / avall canvia d\'equip, esquerra / dreta de jugador. Confirmeu amb ' + tecla(0, 'tir') + ' (J1) i ' + tecla(1, 'tir') +
           ' (J2). Desfeu amb ' + tecla(0, 'finta') + ' / ' + tecla(1, 'finta') + '.') + '</p>' +
-      boto('mode', 'ENRERE'), true);
+      boto(enLinia() ? 'online' : 'mode', 'ENRERE'), true);
     pinta(0); pinta(1);
+    if (enLinia() && jo === 0) enviaTria();
   }
 
   function perAlcada(h) {
@@ -2547,16 +2817,18 @@ BC.pantalles = (function () {
     if (Math.abs(d) === 3) tria[j].e = (tria[j].e + d / 3 + EQUIPS.length) % EQUIPS.length;
     else tria[j].n = (tria[j].n + d + 3) % 3;
     pinta(0); pinta(1);
+    if (enLinia()) enviaTria();
   }
 
   function confirma(j) {
     if (llestos[1 - j] && fitxaDe(j).id === fitxaDe(1 - j).id) return;
     llestos[j] = true;
     pinta(0); pinta(1);
+    if (enLinia()) enviaTria();
     if (llestos[0] && llestos[1]) {
       elegits = [fitxaDe(0), fitxaDe(1)];
       revenjaDe = null;
-      controls(null);
+      if (enLinia()) comencaPartit(null); else controls(null);
     }
   }
 
@@ -2585,7 +2857,8 @@ BC.pantalles = (function () {
   // ---------- Pausa i final ----------
 
   function pausa() {
-    posa('pausa', '<h2>PAUSA</h2>' + boto('continua', 'CONTINUAR') + boto('veurecontrols', 'CONTROLS') + boto('surt', 'SORTIR'), true);
+    posa('pausa', '<h2>' + (enLinia() ? 'MENÚ' : 'PAUSA') + '</h2>' + boto('continua', 'CONTINUAR') +
+      (enLinia() ? '<p class="ajuda">Online el partit no s\'atura.</p>' : boto('veurecontrols', 'CONTROLS')) + boto('surt', 'SORTIR'), true);
   }
 
   function final(M) {
@@ -2595,7 +2868,9 @@ BC.pantalles = (function () {
       '</th><th class="j2">' + M.jug[1].fitxa.curt + '</th></tr>' +
       [['Punts', 'punts'], ['Robatoris', 'robatoris'], ['Taps', 'taps'], ['Rebots', 'rebots'], ['Faltes', 'faltes']].map(function (x) {
         return '<tr><th>' + x[0] + '</th><td>' + M.jug[0].stats[x[1]] + '</td><td>' + M.jug[1].stats[x[1]] + '</td></tr>';
-      }).join('') + '</table></div><div class="fila">' + boto('revenja', 'REVENJA') + boto('canvia-jugadors', 'CANVIAR JUGADORS') + '</div>', true);
+      }).join('') + '</table></div><div class="fila">' + (!enLinia() ? boto('revenja', 'REVENJA') + boto('canvia-jugadors', 'CANVIAR JUGADORS')
+        : (jo === 0 ? boto('revenja', 'REVENJA') + boto('canvia-jugadors', 'CANVIAR JUGADORS') : '<p class="ajuda">L\'amfitrió decideix si hi ha revenja.</p>') +
+          boto('surt', 'SORTIR')) + '</div>', true);
     revenjaDe = 1 - g;                    // comença qui ha perdut
   }
 
@@ -2604,15 +2879,22 @@ BC.pantalles = (function () {
   // ---------- Botons i tecles ----------
 
   function accio(a, d) {
-    if (a === 'mode') modes();
+    if (enLinia() && jo === 1) {           // el convidat només demana
+      if (a === 'tria') { BC.xarxa.envia(+d.j !== 1 ? {} : llestos[1] ? { t: 'no' } : { t: 'tria', n: +d.n }); return; }
+      if (a === 'equip') { if (+d.j === 1) BC.xarxa.envia({ t: 'mou', d: 3 * d.d }); return; }
+    } else if (enLinia() && (a === 'tria' || a === 'equip') && +d.j !== 0) return;
+    if (a === 'online') online();
+    else if (a === 'genera') genera();
+    else if (a === 'posacodi') formulari();
+    else if (a === 'connecta') connecta();
+    else if (a === 'mode') modes();
     else if (a === 'portada') portada();
-    else if (a === 'jugar') comJugar();
+    else if (a === 'jugar') { if (enLinia()) { BC.xarxa.tanca(); rival = 'huma'; } comJugar(); }
     else if (a === 'huma' || a === 'facil' || a === 'normal' || a === 'dificil' || a === 'entrena') { rival = a; modes(); }
     else if (a === 'llegendes' || a === 'actuals') { mode = a; obreTria(); }
     else if (a === 'tria') {
       const j = +d.j;
-      if (llestos[j]) { llestos[j] = false; } else { tria[j].n = +d.n; confirma(j); return; }
-      pinta(0); pinta(1);
+      if (llestos[j]) desfes(j); else { tria[j].n = +d.n; confirma(j); }
     }
     else if (a === 'equip') mou(+d.j, 3 * d.d);
     else if (a === 'comenca') { partit(); iniciar(elegits, revenjaDe); }
@@ -2621,8 +2903,8 @@ BC.pantalles = (function () {
     else if (a === 'veurecontrols') controls('pausa');
     else if (a === 'pausa') pausa();
     else if (a === 'continua') { partit(); reprendre(); }
-    else if (a === 'surt') { sortir(); portada(); }
-    else if (a === 'revenja') { partit(); iniciar(elegits, revenjaDe); }
+    else if (a === 'surt') { sortir(); if (enLinia()) { BC.xarxa.tanca(); rival = 'huma'; } portada(); }
+    else if (a === 'revenja') { if (enLinia()) comencaPartit(revenjaDe); else { partit(); iniciar(elegits, revenjaDe); } }
     else if (a === 'canvia-jugadors') { sortir(); obreTria(); }
   }
 
@@ -2644,7 +2926,15 @@ BC.pantalles = (function () {
       return true;
     }
     const m = BC.teclat.mapes();
-    if (actual === 'tria') {
+    if (actual === 'codi' && (codi === 'Enter' || codi === 'NumpadEnter')) { connecta(); return true; }
+    if (actual === 'tria' && enLinia()) {  // online: les dues tecles de sempre serveixen per al teu jugador
+      const es = function (a) { return codi === m[0][a] || codi === m[1][a]; };
+      const d = es('esquerra') ? -1 : es('dreta') ? 1 : es('amunt') ? -3 : es('avall') ? 3 : 0;
+      if (d) { if (jo) BC.xarxa.envia({ t: 'mou', d: d }); else mou(0, d); }
+      else if (es('tir')) { if (jo) BC.xarxa.envia({ t: 'ok' }); else confirma(0); }
+      else if (es('finta')) { if (jo) BC.xarxa.envia({ t: 'no' }); else desfes(0); }
+      else if (codi === 'Escape') online();
+    } else if (actual === 'tria') {
       const acabatDeTriar = !llestos[0];
       for (let j = 0; j < 2; j++) {
         if (codi === m[j].esquerra) mou(j, -1);
@@ -2684,7 +2974,9 @@ BC.pantalles = (function () {
   }
 
   return {
-    portada: portada, pausa: pausa, final: final, partit: partit, tecles: tecles, alliberada: alliberada,
+    portada: portada, pausa: pausa,
+    jo: function () { return jo; },
+    connectaXarxa: function (estat, entrada) { rebEstat = estat; rebEntrada = entrada; }, final: final, partit: partit, tecles: tecles, alliberada: alliberada,
     actual: function () { return actual; },
     rival: function () { return rival; },
     connecta: function (f) { iniciar = f.iniciar; reprendre = f.reprendre; sortir = f.sortir; },
@@ -2753,6 +3045,46 @@ window.BC = window.BC || {};
     BC.efectes.retols(ctx);
   }
 
+  // ---------- Online ----------
+  const BOTONS = ['tirNou', 'fintaNou', 'supNou'];
+  let remot = null, pendents = {}, enviada = '', enviar = [];
+
+  function meva() {                        // online, cadascú pot fer servir les tecles que vulgui
+    const a = BC.teclat.entrada(0), b = BC.teclat.entrada(1), e = {};
+    Object.keys(a).forEach(function (k) {
+      e[k] = k === 'x' || k === 'y' ? Math.max(-1, Math.min(1, a[k] + b[k])) : a[k] || b[k];
+    });
+    return e;
+  }
+
+  function entradaRemota() {
+    const e = Object.assign({ x: 0, y: 0, tir: false, finta: false, sup: false }, remot);
+    BOTONS.forEach(function (k) { e[k] = !!pendents[k]; });
+    pendents = {};
+    return e;
+  }
+
+  BC.pantalles.connectaXarxa(function (m) {       // el convidat rep com està el partit
+    if (!M) return;
+    const s = m.s;
+    s.jug.forEach(function (p, i) { Object.assign(M.jug[i], p); });
+    ['pilota', 'punts', 'rellotge', 'fase', 'guanyador', 'possessio', 'lliures', 'sacseig'].forEach(function (k) { M[k] = s[k]; });
+    m.ev.forEach(function (e) { M.events.push({ tipus: e.tipus, p: e.i == null ? undefined : M.jug[e.i], extra: e.extra }); });
+    avisos();
+  }, function (e) {                               // l'amfitrió rep les tecles del convidat
+    remot = e;
+    BOTONS.forEach(function (k) { if (e[k]) pendents[k] = true; });
+  });
+
+  function enviaEstat() {
+    const jug = M.jug.map(function (p) { const c = Object.assign({}, p); delete c.fitxa; return c; });
+    BC.xarxa.envia({ t: 'estat', ev: enviar, s: { jug: jug, pilota: M.pilota, punts: M.punts, rellotge: M.rellotge, fase: M.fase,
+      guanyador: M.guanyador, possessio: M.possessio, lliures: M.lliures, sacseig: M.sacseig } });
+    enviar = [];
+  }
+
+  function mur(noms) { BC.pista.posaNoms(noms); mida(); }
+
   function pintaMarcador() {
     marcador.hidden = !M;
     if (!M) return;
@@ -2769,6 +3101,7 @@ window.BC = window.BC || {};
 
   function avisos() {
     M.events.forEach(function (e) {
+      if (BC.pantalles.rival() === 'online' && BC.pantalles.jo() === 0) enviar.push({ tipus: e.tipus, i: e.p ? e.p.i : null, extra: e.extra });
       BC.efectes.escolta(e);
       BC.so.toca(e.tipus);
       if (e.tipus === 'final') setTimeout(function (quin) { if (M === quin) BC.pantalles.final(quin); }, 1800, M);
@@ -2780,18 +3113,24 @@ window.BC = window.BC || {};
     requestAnimationFrame(quadre);
     const dt = Math.min(0.1, (ara - abans) / 1000 || 0);
     abans = ara;
-    if (!pausat) {
+    const online = BC.pantalles.rival() === 'online';
+    if (!pausat || online) {                      // online el partit no s'atura
       temps += dt;
       BC.efectes.pas(dt);
-      if (M) {
+      if (M && online && BC.pantalles.jo() === 1) {
+        const e = pausat ? {} : meva(), text = JSON.stringify(e);
+        if (text !== enviada) { enviada = text; BC.xarxa.envia({ t: 'entrada', e: e }); }
+        BC.teclat.fiPas();
+      } else if (M) {
         acumulat += dt;
         while (acumulat >= PAS) {
-          const j1 = BC.teclat.entrada(0);
-          BC.partit.pas(M, [j1, ia ? BC.ia.entrada(ia, M, 1, PAS) : BC.teclat.entrada(1)], PAS);
+          const j1 = online ? meva() : BC.teclat.entrada(0);
+          BC.partit.pas(M, [j1, ia ? BC.ia.entrada(ia, M, 1, PAS) : online ? entradaRemota() : BC.teclat.entrada(1)], PAS);
           BC.teclat.fiPas();
           acumulat -= PAS;
           avisos();
         }
+        if (online) enviaEstat();
       }
       dibuixa();
       pintaMarcador();
@@ -2811,19 +3150,25 @@ window.BC = window.BC || {};
       BC.teclat.neteja();
       M = BC.partit.nou(f[0], f[1], { primera: primera });
       const r = BC.pantalles.rival();
-      ia = r === 'huma' ? null : BC.ia.nova(r);
+      ia = r === 'huma' || r === 'online' ? null : BC.ia.nova(r);
+      remot = null; pendents = {}; enviada = ''; enviar = [];
+      mur([f[0].curt, f[1].curt]);
       if (r === 'entrena') { M.entrena = true; BC.partit.saca(M, 0, 0.5); }
       pausat = false;
       acumulat = 0;
     },
     reprendre: function () { BC.teclat.neteja(); pausat = false; acumulat = 0; },
-    sortir: function () { M = null; pausat = false; BC.efectes.neteja(); }
+    sortir: function () { M = null; pausat = false; BC.efectes.neteja(); mur(null); }
   });
 
   function mut() { botoMut.textContent = BC.so.canviaMut() ? 'SO: NO (M)' : 'SO: SÍ (M)'; }
   botoMut.addEventListener('click', function () { botoMut.blur(); BC.so.engega(); mut(); });
 
   window.addEventListener('keydown', function (e) {
+    if (e.target.tagName === 'INPUT') {            // escrivint el codi
+      if (e.key === 'Enter') BC.pantalles.tecles('Enter');
+      return;
+    }
     if (e.ctrlKey || e.metaKey || e.altKey || e.code === 'F5' || e.code === 'F11' || e.code === 'F12' || e.code === 'Tab') return;
     const enBoto = document.activeElement && document.activeElement.tagName === 'BUTTON' && (e.code === 'Enter' || e.code === 'Space');
     if (!enBoto) e.preventDefault();               // les fletxes no mouen la pàgina
@@ -2849,6 +3194,7 @@ window.BC = window.BC || {};
     BC.pantalles.preselecciona(parella);
     BC.pantalles.partit();
     M = BC.partit.nou(parella[0], parella[1]);
+    mur([parella[0].curt, parella[1].curt]);
   }
   requestAnimationFrame(quadre);
 })();
