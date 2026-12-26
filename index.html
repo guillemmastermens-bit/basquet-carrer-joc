@@ -63,6 +63,7 @@ td button.premuda { background: #4ddc5a; }
 
 input#codi { font: 400 min(7vh, 56px) Impact, "Arial Black", sans-serif; width: 7em; text-align: center; text-transform: uppercase; letter-spacing: .2em; border: 4px solid #1d1230; border-radius: 12px; background: #fff6df; color: #1d1230; }
 b.codi { display: block; font: 400 min(10vh, 80px) Impact, "Arial Black", sans-serif; letter-spacing: .25em; color: #ffe13d; user-select: all; }
+.idiomes button { font-size: min(2.2vh, 16px); }
 </style>
 </head>
 <body>
@@ -71,6 +72,907 @@ b.codi { display: block; font: 400 min(10vh, 80px) Impact, "Arial Black", sans-s
   <div id="pantalla"></div>
   <button id="mut" type="button">SO: SÍ (M)</button>
 
+  <script>
+// Idioma del joc. El text en català és la clau; aquí hi ha les traduccions [anglès, castellà].
+window.BC = window.BC || {};
+
+(function () {
+  const IDIOMES = ['ca', 'en', 'es'];
+  const TEXTOS = {
+ "BÀSQUET DE CARRER": [
+  "STREET BASKETBALL",
+  "BALONCESTO CALLEJERO"
+ ],
+ "1 CONTRA 1": [
+  "1 ON 1",
+  "1 CONTRA 1"
+ ],
+ "JUGAR": [
+  "PLAY",
+  "JUGAR"
+ ],
+ "1 CONTRA 1 ONLINE": [
+  "1 ON 1 ONLINE",
+  "1 CONTRA 1 ONLINE"
+ ],
+ "Contra un amic o contra l'ordinador. El primer que arriba a 21 guanya.": [
+  "Against a friend or the computer. First to 21 wins.",
+  "Contra un amigo o contra el ordenador. Gana el primero que llegue a 21."
+ ],
+ "COM VOLS JUGAR?": [
+  "HOW DO YOU WANT TO PLAY?",
+  "¿CÓMO QUIERES JUGAR?"
+ ],
+ "1 CONTRA LA IA": [
+  "1 ON 1 VS AI",
+  "1 CONTRA LA IA"
+ ],
+ "FÀCIL": [
+  "EASY",
+  "FÁCIL"
+ ],
+ "NORMAL": [
+  "NORMAL",
+  "NORMAL"
+ ],
+ "DIFÍCIL": [
+  "HARD",
+  "DIFÍCIL"
+ ],
+ "ENTRENAMENT": [
+  "PRACTICE",
+  "ENTRENAMIENTO"
+ ],
+ "ENRERE": [
+  "BACK",
+  "ATRÁS"
+ ],
+ "1 contra 1: dos jugadors al mateix teclat. Entrenament: el rival no es mou.": [
+  "1 on 1: two players on one keyboard. Practice: the opponent does not move.",
+  "1 contra 1: dos jugadores en el mismo teclado. Entrenamiento: el rival no se mueve."
+ ],
+ "TRIEU EL MODE": [
+  "CHOOSE THE MODE",
+  "ELEGID EL MODO"
+ ],
+ "LLEGENDES": [
+  "LEGENDS",
+  "LEYENDAS"
+ ],
+ "ACTUALS": [
+  "CURRENT STARS",
+  "ACTUALES"
+ ],
+ "Llegendes: els mites de cada equip. Actuals: les estrelles d'ara.": [
+  "Legends: each team's all-time greats. Current: today's stars.",
+  "Leyendas: los mitos de cada equipo. Actuales: las estrellas de ahora."
+ ],
+ "TRIEU EQUIP I JUGADOR": [
+  "PICK TEAM AND PLAYER",
+  "ELEGID EQUIPO Y JUGADOR"
+ ],
+ "RIVAL (IA)": [
+  "OPPONENT (AI)",
+  "RIVAL (IA)"
+ ],
+ "JUGADOR": [
+  "PLAYER",
+  "JUGADOR"
+ ],
+ " (TU)": [
+  " (YOU)",
+  " (TÚ)"
+ ],
+ "Tria el teu jugador. Amunt / avall canvia d'equip, esquerra / dreta de jugador, {0} confirma i {1} desfà.": [
+  "Pick your player. Up / down changes team, left / right changes player, {0} confirms and {1} undoes.",
+  "Elige tu jugador. Arriba / abajo cambia de equipo, izquierda / derecha de jugador, {0} confirma y {1} deshace."
+ ],
+ "Amunt / avall canvia d'equip, esquerra / dreta de jugador. Confirma amb {0} i després tria el rival igual.": [
+  "Up / down changes team, left / right changes player. Confirm with {0}, then pick the opponent the same way.",
+  "Arriba / abajo cambia de equipo, izquierda / derecha de jugador. Confirma con {0} y luego elige el rival igual."
+ ],
+ "Amunt / avall canvia d'equip, esquerra / dreta de jugador. Confirmeu amb {0} (J1) i {1} (J2). Desfeu amb {2} / {3}.": [
+  "Up / down changes team, left / right changes player. Confirm with {0} (P1) and {1} (P2). Undo with {2} / {3}.",
+  "Arriba / abajo cambia de equipo, izquierda / derecha de jugador. Confirmad con {0} (J1) y {1} (J2). Deshaced con {2} / {3}."
+ ],
+ "molt alt. + taps, rebots i mates. − lent.": [
+  "very tall. + blocks, rebounds and dunks. − slow.",
+  "muy alto. + tapones, rebotes y mates. − lento."
+ ],
+ "alt. + taps i rebots. − una mica lent.": [
+  "tall. + blocks and rebounds. − a bit slow.",
+  "alto. + tapones y rebotes. − algo lento."
+ ],
+ "mitjà. Sense grans avantatges ni problemes.": [
+  "average. No big strengths or problems.",
+  "medio. Sin grandes ventajas ni problemas."
+ ],
+ "baix. + ràpid. − li tapen més i agafa menys rebots.": [
+  "short. + quick. − gets blocked more, fewer rebounds.",
+  "bajo. + rápido. − le taponan más y coge menos rebotes."
+ ],
+ "LLEST!": [
+  "READY!",
+  "¡LISTO!"
+ ],
+ "Alçada": [
+  "Height",
+  "Altura"
+ ],
+ "Defensa": [
+  "Counter",
+  "Defensa"
+ ],
+ "VEL": [
+  "SPD",
+  "VEL"
+ ],
+ "EXT": [
+  "OUT",
+  "EXT"
+ ],
+ "INT": [
+  "INS",
+  "INT"
+ ],
+ "DEF": [
+  "DEF",
+  "DEF"
+ ],
+ "SAL": [
+  "JMP",
+  "SAL"
+ ],
+ "Amunt": [
+  "Up",
+  "Arriba"
+ ],
+ "Avall": [
+  "Down",
+  "Abajo"
+ ],
+ "Esquerra": [
+  "Left",
+  "Izquierda"
+ ],
+ "Dreta": [
+  "Right",
+  "Derecha"
+ ],
+ "Tirar / taponar": [
+  "Shoot / block",
+  "Tirar / taponar"
+ ],
+ "Finta / robar": [
+  "Fake / steal",
+  "Finta / robar"
+ ],
+ "Superatac": [
+  "Special move",
+  "Superataque"
+ ],
+ "CONTROLS": [
+  "CONTROLS",
+  "CONTROLES"
+ ],
+ "JUGADOR 1": [
+  "PLAYER 1",
+  "JUGADOR 1"
+ ],
+ "JUGADOR 2": [
+  "PLAYER 2",
+  "JUGADOR 2"
+ ],
+ "Proveu el teclat: les tecles premudes es posen verdes. Cliqueu una tecla per canviar-la.": [
+  "Test the keyboard: pressed keys turn green. Click a key to change it.",
+  "Probad el teclado: las teclas pulsadas se ponen verdes. Haced clic en una tecla para cambiarla."
+ ],
+ "L'habilitat del jugador 1 també va amb la R.": [
+  "Player 1 can also use R for the special move.",
+  "La habilidad del jugador 1 también va con la R."
+ ],
+ "Esc per tornar.": [
+  "Esc to go back.",
+  "Esc para volver."
+ ],
+ "Per començar, prem el botó de tirar. El jugador 1 ets tu.": [
+  "Press shoot to start. You are player 1.",
+  "Para empezar, pulsa el botón de tirar. El jugador 1 eres tú."
+ ],
+ "Per començar, premeu tots dos el botó de tirar.": [
+  "Both press shoot to start.",
+  "Para empezar, pulsad los dos el botón de tirar."
+ ],
+ "TORNA": [
+  "BACK",
+  "VOLVER"
+ ],
+ "COMENÇA": [
+  "START",
+  "EMPEZAR"
+ ],
+ "TECLES DE SEMPRE": [
+  "DEFAULT KEYS",
+  "TECLAS POR DEFECTO"
+ ],
+ "PAUSA": [
+  "PAUSE",
+  "PAUSA"
+ ],
+ "MENÚ": [
+  "MENU",
+  "MENÚ"
+ ],
+ "CONTINUAR": [
+  "RESUME",
+  "CONTINUAR"
+ ],
+ "Online el partit no s'atura.": [
+  "Online games do not pause.",
+  "Online el partido no se detiene."
+ ],
+ "SORTIR": [
+  "QUIT",
+  "SALIR"
+ ],
+ "GUANYA {0}!": [
+  "{0} WINS!",
+  "¡GANA {0}!"
+ ],
+ "LA IA": [
+  "THE AI",
+  "LA IA"
+ ],
+ "Punts": [
+  "Points",
+  "Puntos"
+ ],
+ "Robatoris": [
+  "Steals",
+  "Robos"
+ ],
+ "Taps": [
+  "Blocks",
+  "Tapones"
+ ],
+ "Rebots": [
+  "Rebounds",
+  "Rebotes"
+ ],
+ "Faltes": [
+  "Fouls",
+  "Faltas"
+ ],
+ "REVENJA": [
+  "REMATCH",
+  "REVANCHA"
+ ],
+ "CANVIAR JUGADORS": [
+  "CHANGE PLAYERS",
+  "CAMBIAR JUGADORES"
+ ],
+ "L'amfitrió decideix si hi ha revenja.": [
+  "The host decides on a rematch.",
+  "El anfitrión decide si hay revancha."
+ ],
+ "GENERAR CODI": [
+  "CREATE CODE",
+  "GENERAR CÓDIGO"
+ ],
+ "POSAR CODI": [
+  "ENTER CODE",
+  "PONER CÓDIGO"
+ ],
+ "Un genera el codi i el passa a l'altre. Cadascú juga al seu ordinador.": [
+  "One creates the code and sends it to the other. Each plays on their own computer.",
+  "Uno genera el código y se lo pasa al otro. Cada uno juega en su ordenador."
+ ],
+ "CANCEL·LAR": [
+  "CANCEL",
+  "CANCELAR"
+ ],
+ "POSA EL CODI": [
+  "ENTER THE CODE",
+  "PON EL CÓDIGO"
+ ],
+ "Codi": [
+  "Code",
+  "Código"
+ ],
+ "CONNECTAR": [
+  "CONNECT",
+  "CONECTAR"
+ ],
+ "EL TEU CODI": [
+  "YOUR CODE",
+  "TU CÓDIGO"
+ ],
+ "Passa'l al teu amic i espera aquí.": [
+  "Send it to your friend and wait here.",
+  "Pásaselo a tu amigo y espera aquí."
+ ],
+ "CONNECTAT!": [
+  "CONNECTED!",
+  "¡CONECTADO!"
+ ],
+ "L'amfitrió està triant el mode.": [
+  "The host is choosing the mode.",
+  "El anfitrión está eligiendo el modo."
+ ],
+ "S'ha perdut la connexió.": [
+  "Connection lost.",
+  "Se ha perdido la conexión."
+ ],
+ "No hi ha cap partida amb aquest codi.": [
+  "There is no game with that code.",
+  "No hay ninguna partida con ese código."
+ ],
+ "No s'ha pogut connectar. Comproveu la connexió a internet.": [
+  "Could not connect. Check your internet connection.",
+  "No se ha podido conectar. Comprobad la conexión a internet."
+ ],
+ "UN MOMENT…": [
+  "ONE MOMENT…",
+  "UN MOMENTO…"
+ ],
+ "Preparant el codi.": [
+  "Preparing the code.",
+  "Preparando el código."
+ ],
+ "CONNECTANT…": [
+  "CONNECTING…",
+  "CONECTANDO…"
+ ],
+ "PREM…": [
+  "PRESS…",
+  "PULSA…"
+ ],
+ "Espai": [
+  "Space",
+  "Espacio"
+ ],
+ "SO: SÍ (M)": [
+  "SOUND: ON (M)",
+  "SONIDO: SÍ (M)"
+ ],
+ "SO: NO (M)": [
+  "SOUND: OFF (M)",
+  "SONIDO: NO (M)"
+ ],
+ "TIR LLIURE": [
+  "FREE THROW",
+  "TIRO LIBRE"
+ ],
+ "A 21": [
+  "TO 21",
+  "A 21"
+ ],
+ "PER 2!": [
+  "FOR 2!",
+  "¡DE 2!"
+ ],
+ "BÀSQUET!": [
+  "BUCKET!",
+  "¡CANASTA!"
+ ],
+ "TAP!": [
+  "BLOCK!",
+  "¡TAPÓN!"
+ ],
+ "ROBADA!": [
+  "STEAL!",
+  "¡ROBO!"
+ ],
+ "FALTA!": [
+  "FOUL!",
+  "¡FALTA!"
+ ],
+ " · en atac": [
+  " · offensive",
+  " · en ataque"
+ ],
+ " · tirs lliures": [
+  " · free throws",
+  " · tiros libres"
+ ],
+ "FORA!": [
+  "OUT!",
+  "¡FUERA!"
+ ],
+ "Canvi de pilota": [
+  "Change of possession",
+  "Cambio de posesión"
+ ],
+ "TEMPS!": [
+  "TIME!",
+  "¡TIEMPO!"
+ ],
+ "PER SOBRE!": [
+  "POSTERIZED!",
+  "¡POR ENCIMA!"
+ ],
+ "ESMAIXADA!": [
+  "SLAM DUNK!",
+  "¡MATE!"
+ ],
+ "ENCARA NO": [
+  "NOT YET",
+  "TODAVÍA NO"
+ ],
+ "Omple la barra rosa primer": [
+  "Fill the pink bar first",
+  "Llena primero la barra rosa"
+ ],
+ "Cal tenir la pilota a prop de la cistella": [
+  "Needs the ball close to the hoop",
+  "Necesitas el balón cerca de la canasta"
+ ],
+ "Cal tenir la pilota dins la zona": [
+  "Needs the ball in the paint",
+  "Necesitas el balón en la zona"
+ ],
+ "Cal tenir la pilota a mitja distància": [
+  "Needs the ball at mid-range",
+  "Necesitas el balón a media distancia"
+ ],
+ "El rival ha de tenir la pilota a prop teu": [
+  "Opponent needs the ball near you",
+  "El rival debe tener el balón cerca de ti"
+ ],
+ "Només quan hi ha un rebot a prop": [
+  "Only with a loose rebound nearby",
+  "Solo con un rebote cerca"
+ ],
+ "Cal tenir la pilota prop de la línia de 2": [
+  "Needs the ball near the 2-point line",
+  "Necesitas el balón cerca de la línea de 2"
+ ],
+ "Cal tenir la pilota lluny de la cistella": [
+  "Needs the ball far from the hoop",
+  "Necesitas el balón lejos de la canasta"
+ ],
+ "Només quan defenses": [
+  "Only on defense",
+  "Solo defendiendo"
+ ],
+ "Cal tenir la pilota al camp contrari": [
+  "Needs the ball past half court",
+  "Necesitas el balón en campo contrario"
+ ],
+ "Només quan el rival tira a prop teu": [
+  "Only when the opponent shoots near you",
+  "Solo cuando el rival tira cerca de ti"
+ ],
+ "La finta deixa el rival parat més estona": [
+  "Fakes freeze the opponent longer",
+  "La finta deja al rival parado más tiempo"
+ ],
+ "Barra de tir més ràpida des de fora": [
+  "Faster shot bar from outside",
+  "Barra de tiro más rápida desde fuera"
+ ],
+ "Els tirs a prop costen molt de taponar": [
+  "Close shots are very hard to block",
+  "Sus tiros de cerca son muy difíciles de taponar"
+ ],
+ "Triga a girar i a arrencar": [
+  "Slow to turn and start",
+  "Tarda en girar y arrancar"
+ ],
+ "La defensa a sobre li afecta la meitat": [
+  "Tight defense affects him half as much",
+  "La defensa encima le afecta la mitad"
+ ],
+ "Si falla, el tir següent és més difícil": [
+  "After a miss, the next shot is harder",
+  "Si falla, el siguiente tiro es más difícil"
+ ],
+ "Es manté a l'aire i pot tirar més tard": [
+  "Hangs in the air and can release later",
+  "Se mantiene en el aire y puede tirar más tarde"
+ ],
+ "Tir exterior normal": [
+  "Average outside shot",
+  "Tiro exterior normal"
+ ],
+ "Cap gran especialitat": [
+  "No great specialty",
+  "Sin gran especialidad"
+ ],
+ "Roba des de més lluny": [
+  "Steals from farther away",
+  "Roba desde más lejos"
+ ],
+ "Li costa tirar amb el defensor a sobre": [
+  "Struggles to shoot under pressure",
+  "Le cuesta tirar con el defensor encima"
+ ],
+ "Arriba abans als rebots": [
+  "Gets to rebounds first",
+  "Llega antes a los rebotes"
+ ],
+ "Molt mal tirador de lluny": [
+  "Very poor from deep",
+  "Muy mal tirador de lejos"
+ ],
+ "Tira en moviment sense perdre precisió": [
+  "Shoots on the move without losing accuracy",
+  "Tira en movimiento sin perder precisión"
+ ],
+ "Lent tornant a defensar": [
+  "Slow getting back on defense",
+  "Lento volviendo a defender"
+ ],
+ "Després d'una finta, zona verda més gran": [
+  "After a fake, bigger green zone",
+  "Tras una finta, zona verde más grande"
+ ],
+ "Li costa davant de rivals alts": [
+  "Struggles against taller opponents",
+  "Le cuesta ante rivales altos"
+ ],
+ "Tapona des de més lluny": [
+  "Blocks from farther away",
+  "Tapona desde más lejos"
+ ],
+ "Gairebé no pot tirar de fora": [
+  "Can barely shoot from outside",
+  "Casi no puede tirar de fuera"
+ ],
+ "Accelera molt en camp obert": [
+  "Very fast in open court",
+  "Acelera mucho en campo abierto"
+ ],
+ "Triga a reaccionar en defensa": [
+  "Slow to react on defense",
+  "Tarda en reaccionar en defensa"
+ ],
+ "Tira molt de pressa quan rep": [
+  "Quick release after catching",
+  "Tira muy rápido al recibir"
+ ],
+ "És fàcil de taponar": [
+  "Easy to block",
+  "Es fácil de taponar"
+ ],
+ "Fa taps arribant des de darrere": [
+  "Chase-down blocks from behind",
+  "Tapona llegando desde atrás"
+ ],
+ "Passada sense mirar i safata": [
+  "No-look pass and layup",
+  "Pase sin mirar y bandeja"
+ ],
+ "No moure's amb la finta i taponar": [
+  "Don't bite on the fake, then block",
+  "No moverse con la finta y taponar"
+ ],
+ "Ganxo altíssim des de la zona": [
+  "Sky-high hook from the paint",
+  "Gancho altísimo desde la zona"
+ ],
+ "Empeny-lo fora de la zona abans que tiri": [
+  "Push him out of the paint before he shoots",
+  "Empújale fuera de la zona antes de que tire"
+ ],
+ "Tir en suspensió girant-se": [
+  "Turnaround jumper",
+  "Tiro en suspensión girándose"
+ ],
+ "Salta tard, després del gir": [
+  "Jump late, after the turn",
+  "Salta tarde, después del giro"
+ ],
+ "Tir cap enrere": [
+  "Fadeaway jumper",
+  "Tiro hacia atrás"
+ ],
+ "Enganxa-t'hi abans que arrenqui": [
+  "Stick to him before he starts",
+  "Pégate a él antes de que arranque"
+ ],
+ "Robatori llarg i cursa": [
+  "Long steal and sprint",
+  "Robo largo y carrera"
+ ],
+ "Protegeix la pilota amb una finta": [
+  "Protect the ball with a fake",
+  "Protege el balón con una finta"
+ ],
+ "Salta a per un rebot i torna a tirar": [
+  "Dives for a rebound and shoots again",
+  "Salta a por un rebote y vuelve a tirar"
+ ],
+ "Agafa posició al lloc del rebot": [
+  "Get position where the ball lands",
+  "Coge posición donde caerá el rebote"
+ ],
+ "Pas enrere i tir": [
+  "Step back and shoot",
+  "Paso atrás y tiro"
+ ],
+ "Avança just quan fa el pas enrere": [
+  "Move forward as he steps back",
+  "Avanza justo cuando da el paso atrás"
+ ],
+ "Fre, finta i tir curt": [
+  "Stop, fake and short shot",
+  "Freno, finta y tiro corto"
+ ],
+ "No saltis a la primera finta": [
+  "Don't jump at the first fake",
+  "No saltes a la primera finta"
+ ],
+ "4 segons amb taps enormes": [
+  "4 seconds of huge blocks",
+  "4 segundos de tapones enormes"
+ ],
+ "Tira de fora o fes-li una finta": [
+  "Shoot from outside or fake him",
+  "Tira de fuera o hazle una finta"
+ ],
+ "Esmaixada des de la zona": [
+  "Dunk from the paint",
+  "Mate desde la zona"
+ ],
+ "Posa't entre ell i la cistella": [
+  "Get between him and the hoop",
+  "Ponte entre él y la canasta"
+ ],
+ "5 segons amb més zona verda": [
+  "5 seconds with a bigger green zone",
+  "5 segundos con más zona verde"
+ ],
+ "Pressiona'l de prop": [
+  "Pressure him up close",
+  "Presiónale de cerca"
+ ],
+ "Tap potent i sortida ràpida": [
+  "Power block and quick break",
+  "Tapón potente y salida rápida"
+ ],
+ "Fes una finta abans de tirar": [
+  "Fake before shooting",
+  "Haz una finta antes de tirar"
+ ],
+ "Triple des de molt lluny": [
+  "Three from very deep",
+  "Triple desde muy lejos"
+ ],
+ "Enganxa-t'hi i no el deixis tirar sol": [
+  "Stick to him and never leave him open",
+  "Pégate a él y no le dejes tirar solo"
+ ],
+ "Robatori i contraatac": [
+  "Steal and break",
+  "Robo y contraataque"
+ ],
+ "El Cuc": [
+  "The Worm",
+  "El Gusano"
+ ],
+ "Canvi de ritme": [
+  "Change of pace",
+  "Cambio de ritmo"
+ ],
+ "Muralla": [
+  "The Wall",
+  "Muralla"
+ ],
+ "Esmaixada de potència": [
+  "Power dunk",
+  "Mate de potencia"
+ ],
+ "Ratxa": [
+  "Hot streak",
+  "Racha"
+ ],
+ "Tap i volada": [
+  "Block and go",
+  "Tapón y vuelo"
+ ],
+ "Mà calenta": [
+  "Hot hand",
+  "Mano caliente"
+ ],
+ "Muralla verda": [
+  "Green wall",
+  "Muralla verde"
+ ],
+ "La Veritat": [
+  "The Truth",
+  "La Verdad"
+ ],
+ "Pas al costat": [
+  "Side step",
+  "Paso al lado"
+ ],
+ "Tap per darrere": [
+  "Chase-down block",
+  "Tapón por detrás"
+ ],
+ "Zo, el mur": [
+  "Zo, the wall",
+  "Zo, el muro"
+ ],
+ "Passes de gegant": [
+  "Giant steps",
+  "Pasos de gigante"
+ ],
+ "Ratxa Klay": [
+  "Klay streak",
+  "Racha Klay"
+ ],
+ "Tir al tauler": [
+  "Bank shot",
+  "Tiro a tabla"
+ ],
+ "L'Almirall": [
+  "The Admiral",
+  "El Almirante"
+ ],
+ "Eurostep de Manu": [
+  "Manu's eurostep",
+  "Eurostep de Manu"
+ ],
+ "Lladre i fletxa": [
+  "Thief and arrow",
+  "Ladrón y flecha"
+ ],
+ "El llamp": [
+  "Lightning",
+  "El rayo"
+ ],
+ "Vol del Doctor": [
+  "The Doctor's flight",
+  "Vuelo del Doctor"
+ ],
+ "Mitja distància": [
+  "Mid-range",
+  "Media distancia"
+ ],
+ "Locomotora": [
+  "Freight train",
+  "Locomotora"
+ ],
+ "Ratxa Barry": [
+  "Barry streak",
+  "Racha Barry"
+ ],
+ "Mà esquerra": [
+  "Left hand",
+  "Mano izquierda"
+ ],
+ "Triple des de casa": [
+  "Three from home",
+  "Triple desde casa"
+ ],
+ "Pas enrere": [
+  "Step back",
+  "Paso atrás"
+ ],
+ "Ganxo de la Gran Muralla": [
+  "Great Wall hook",
+  "Gancho de la Gran Muralla"
+ ],
+ "Step-back de la barba": [
+  "The Beard's step-back",
+  "Step-back de la barba"
+ ],
+ "Tir imparable": [
+  "Unstoppable shot",
+  "Tiro imparable"
+ ],
+ "Ballet al pal baix": [
+  "Post ballet",
+  "Ballet al poste"
+ ],
+ "Vol ras": [
+  "Low flight",
+  "Vuelo raso"
+ ],
+ "Fadeaway a una cama": [
+  "One-legged fadeaway",
+  "Fadeaway a una pierna"
+ ],
+ "Passada màgica": [
+  "Magic pass",
+  "Pase mágico"
+ ],
+ "Sense mirar": [
+  "No look",
+  "Sin mirar"
+ ],
+ "Arribada Flagg": [
+  "Flagg arrival",
+  "Llegada Flagg"
+ ],
+ "Ratxa francesa": [
+  "French streak",
+  "Racha francesa"
+ ],
+ "Canonada": [
+  "Cannon fire",
+  "Cañonazo"
+ ],
+ "Suspensió suau": [
+  "Smooth jumper",
+  "Suspensión suave"
+ ],
+ "Dit que diu no": [
+  "The finger wag",
+  "El dedo que dice no"
+ ],
+ "Fletxa blava": [
+  "Blue arrow",
+  "Flecha azul"
+ ],
+ "Míster Nuggets": [
+  "Mr. Nugget",
+  "Míster Nuggets"
+ ],
+ "Ganxo de Nova York": [
+  "New York hook",
+  "Gancho de Nueva York"
+ ],
+ "Clyde, el lladre": [
+  "Clyde the thief",
+  "Clyde, el ladrón"
+ ],
+ "El capità": [
+  "The Captain",
+  "El capitán"
+ ],
+ "Peu de pivot": [
+  "Pivot foot",
+  "Pie de pivote"
+ ],
+ "Pivot tirador": [
+  "Stretch big",
+  "Pívot tirador"
+ ],
+ "Candau": [
+  "Lockdown",
+  "Candado"
+ ],
+ "Huracà": [
+  "Hurricane",
+  "Huracán"
+ ],
+ "El Guant": [
+  "The Glove",
+  "El Guante"
+ ],
+ "Pas de vals": [
+  "Waltz step",
+  "Paso de vals"
+ ],
+ "Agulla": [
+  "The Needle",
+  "La aguja"
+ ]
+};
+  let actual = 'ca';
+  try { const g = localStorage.getItem('bc-idioma'); if (IDIOMES.indexOf(g) >= 0) actual = g; } catch (e) {}
+
+  // {0}, {1}… se substitueixen pels arguments.
+  BC.t = function (text) {
+    const extra = arguments, i = IDIOMES.indexOf(actual) - 1;
+    const s = i >= 0 && TEXTOS[text] ? TEXTOS[text][i] : text;
+    return s.replace(/\{(\d)\}/g, function (_, n) { return extra[+n + 1]; });
+  };
+  BC.idioma = function (nou) {
+    if (IDIOMES.indexOf(nou) >= 0) {
+      actual = nou;
+      try { localStorage.setItem('bc-idioma', nou); } catch (e) {}
+      document.documentElement.lang = nou;
+      if (BC.enCanviIdioma) BC.enCanviIdioma();
+    }
+    return actual;
+  };
+  BC.textos = TEXTOS;
+})();
+</script>
   <script>
 // Tots els números d'equilibri i les mides, en un sol lloc. Mides en metres.
 window.BC = window.BC || {};
@@ -107,9 +1009,9 @@ BC.ajustos.joc = {
   triple: { verd: 0.45, encert: 0.72 },   // els tirs de 2 costen força més
   defensorDistancia: 1.5,
   robarDistancia: 1.2,
-  robarEspera: 1,
-  robarBase: 0.10, robarPerDef: 0.03,
-  paratRobatori: 0.25,
+  robarEspera: 1.8,
+  robarBase: 0.04, robarPerDef: 0.015,
+  paratRobatori: 0.45,
   faltaRobatori: 0.12,     // probabilitat de falta quan falla un robatori
   faltaTap: 0.25,          // probabilitat de falta si salta a sobre del tirador
   margeFora: 0.6,          // quant es pot trepitjar fora de les línies
@@ -121,7 +1023,7 @@ BC.ajustos.joc = {
 
 // Forma de cada jugador, d'uns -1,5 a 1,6: anivella el joc sense tocar les barres. Positiu ajuda, negatiu frena.
 // Surt de simulacions de tots contra tots; 0 si no hi és.
-BC.ajustos.equilibri = { adebayo: -0.89, amen: -0.61, anunoby: -0.43, barry: 0.18, bird: 0.98, brown: -0.25, brunson: -0.12, butler: -0.23, buzelis: -0.65, castle: -0.49, chamberlain: 0.26, chet: -0.28, christie: 0.08, curry: 0.02, dirk: 0.86, doncic: 0.02, duncan: -0.09, durant: 0.27, english: -0.01, erving: 0.05, ewing: 0.29, flagg: -0.74, fox: -0.45, frazier: -0.51, george: -0.06, giannis: -0.05, ginobili: -0.37, gordon: -0.62, hakeem: -0.58, hardaway: -0.48, harden: -0.37, iverson: -0.32, jokic: 0.84, jordan: -0.25, jwill: -0.39, kareem: 0.75, kemp: -0.02, kessler: 0.39, kidd: -0.4, klay: 0.3, kobe: -0.17, lebron: -0.07, magic: -0.32, maxey: -0.38, melo: 0.21, mourning: -0.25, mullin: 0.71, murray: -0.43, mutombo: 0.41, nash: -0.05, payton: -0.53, pierce: 0.11, pippen: -0.45, podziemski: -1.45, powell: 0.07, reaves: -0.11, reed: 0.54, risacher: 0.05, robinson: -0.19, rodman: -0.4, russell: -0.43, sengun: -0.06, shai: -0.17, shaq: 0.18, tatum: -0.53, towns: -0.35, wade: -0.39, wemby: 0.53, westbrook: -0.27, white: -0.66, wilson: 0.02, yao: 1.58 };
+BC.ajustos.equilibri = { adebayo: -0.78, amen: -0.22, anunoby: 0.06, barry: 0.32, bird: 0.88, brown: 0.02, brunson: 0.18, butler: -0.04, buzelis: -0.6, castle: -0.19, chamberlain: -0.52, chet: -0.55, christie: 0.48, curry: 0.47, dirk: 0.11, doncic: -0.12, duncan: -0.55, durant: -0.15, english: 0.1, erving: 0.17, ewing: -0.25, flagg: -0.49, fox: -0.12, frazier: -0.15, george: -0.01, giannis: -0.27, ginobili: -0.14, gordon: -0.75, hakeem: -0.85, hardaway: -0.1, harden: -0.14, iverson: -0.08, jokic: 0.19, jordan: 0.06, jwill: -0.18, kareem: -0.12, kemp: 0.03, kessler: -0.2, kidd: 0.09, klay: 0.56, kobe: -0.01, lebron: -0.07, magic: -0.32, maxey: -0.09, melo: 0.23, mourning: -0.28, mullin: 1.01, murray: -0.09, mutombo: -0.22, nash: 0.27, payton: -0.01, pierce: 0.17, pippen: -0.18, podziemski: -1.35, powell: 0.59, reaves: -0.02, reed: 0.48, risacher: 0.38, robinson: -0.52, rodman: -0.1, russell: -0.49, sengun: -0.51, shai: -0.02, shaq: -0.42, tatum: -0.52, towns: -1.01, wade: -0.11, wemby: -0.25, westbrook: 0.1, white: -0.06, wilson: -0.24, yao: 0.05 };
 BC.forma = function (p) { return BC.ajustos.equilibri[p.fitxa.id] || 0; };
 </script>
   <script>
@@ -390,7 +1292,7 @@ BC.teclat = (function () {
 
   function nom(codi) {
     const especials = { ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→', Space: 'Espai' };
-    return especials[codi] || codi.replace(/^Key|^Digit/, '').replace('Numpad', 'Núm ');
+    return (codi === 'Space' ? BC.t('Espai') : especials[codi]) || codi.replace(/^Key|^Digit/, '').replace('Numpad', 'Núm ');
   }
 
   function baixa(codi) { if (!premudes[codi]) noves[codi] = true; premudes[codi] = true; }
@@ -404,11 +1306,14 @@ BC.teclat = (function () {
   function entrada(j) {
     const m = mapes[j];
     const h = function (a) { return premudes[m[a]] ? 1 : 0; };
+    // El jugador 1 també pot fer l'habilitat amb la R, si no la fa servir ningú més
+    const lliure = j === 0 && !mapes.some(function (x) { return ACCIONS.some(function (a) { return x[a] === 'KeyR'; }); });
+    const r = lliure && !!premudes.KeyR, rNova = lliure && !!noves.KeyR;
     return {
       x: h('dreta') - h('esquerra'), y: h('avall') - h('amunt'),
       tir: !!premudes[m.tir], tirNou: !!noves[m.tir],
       finta: !!premudes[m.finta], fintaNou: !!noves[m.finta],
-      sup: !!premudes[m.sup], supNou: !!noves[m.sup]
+      sup: !!premudes[m.sup] || r, supNou: !!noves[m.sup] || rNova
     };
   }
   function fiPas() { Object.keys(noves).forEach(function (k) { delete noves[k]; }); }
@@ -599,7 +1504,7 @@ BC.jugador = (function () {
   function alcadaSalt(p) { return 0.5 + 0.06 * p.fitxa.stats.sal; }
 
   function velocitatMaxima(p, M) {
-    let v = (5.6 + 0.45 * p.fitxa.stats.vel) * (1 - (p.fitxa.aspecte.alcada - 2) * 0.55);
+    let v = (5.6 + 0.45 * p.fitxa.stats.vel) * (1 - (p.fitxa.aspecte.alcada - 2) * 0.4);
     if (p.fitxa.feble.id === 'defensaLenta' && M.pilota.amo === 1 - p.i) v *= 0.85;
     if (p.fitxa.habilitat.id === 'campObert' && p.corrent > 0.6) v *= 1.2;
     if (p.super.turbo > 0) v *= 1.4;
@@ -709,9 +1614,9 @@ BC.jugador = (function () {
     const o = M.jug[1 - p.i];
     const abast = p.fitxa.habilitat.id === 'robatoriLlarg' ? 1.6 : J.robarDistancia;
     p.mira = o.x >= p.x ? 1 : -1;
-    const possible = M.pilota.amo === o.i && BC.tir.distancia(p, o) < abast && o.z < 0.2 &&
+    const possible = M.pilota.amo === o.i && o.rebuda > 0.8 && BC.tir.distancia(p, o) < abast && o.z < 0.2 &&
       (o.estat === 'lliure' || o.estat === 'carregant' || o.estat === 'parat');
-    const alt = (o.fitxa.aspecte.alcada - p.fitxa.aspecte.alcada) * 0.5;
+    const alt = (o.fitxa.aspecte.alcada - p.fitxa.aspecte.alcada) * 0.08;
     if (possible && M.atzar() < J.robarBase + J.robarPerDef * p.fitxa.stats.def + alt + 0.07 * BC.forma(p)) {
       M.donaPilota(p.i);
       estat(o, 'parat', 0.45);
@@ -742,7 +1647,10 @@ BC.jugador = (function () {
       if (p.super.volada <= 0 && !p.super.volaOk) { estat(p, 'parat', 0.6); }
     }
 
-    if (inp.supNou && BC.superatacs.activa(p, M)) return;
+    p.supT = Math.max(0, (p.supT || 0) - dt);
+    if (inp.supNou) p.supT = 0.5;
+    if (p.supT > 0 && BC.superatacs.activa(p, M)) { p.supT = 0; return; }
+    if (inp.supNou && p.estat === 'lliure') M.event('nosuper', p, BC.superatacs.motiu(p));
 
     // Si es prem una mica abans d'hora, es fa quan el jugador queda lliure
     p.cuaT = Math.max(0, p.cuaT - dt);
@@ -1046,7 +1954,18 @@ BC.superatacs = (function () {
     s.pas(p, M, p.t - AVIS);
   }
 
-  return { activa: activa, pas: pas, tots: tots };
+  const CAL = {
+    showtime: 'Cal tenir la pilota a prop de la cistella', canviRitme: 'Cal tenir la pilota a prop de la cistella',
+    skyhook: 'Cal tenir la pilota dins la zona', potencia: 'Cal tenir la pilota dins la zona',
+    mamba: 'Cal tenir la pilota a mitja distància', fadeaway: 'Cal tenir la pilota a mitja distància',
+    contraatac: 'El rival ha de tenir la pilota a prop teu', cuc: 'Només quan hi ha un rebot a prop',
+    stepback: 'Cal tenir la pilota prop de la línia de 2', tripleLlarg: 'Cal tenir la pilota lluny de la cistella',
+    muralla: 'Només quan defenses', ratxa: 'Cal tenir la pilota al camp contrari',
+    tapVolada: 'Només quan el rival tira a prop teu'
+  };
+  function motiu(p) { return p.energia < 100 ? 'Omple la barra rosa primer' : CAL[p.fitxa.superatac.id]; }
+
+  return { activa: activa, pas: pas, tots: tots, motiu: motiu };
 })();
 </script>
   <script>
@@ -2330,7 +3249,7 @@ window.BC = window.BC || {};
 BC.efectes = (function () {
   let retols = [], pols = [], tremolor = 0;
 
-  function retol(text, color, sub) { retols = [{ text: text, color: color, sub: sub || '', t: 0 }]; }
+  function retol(text, color, sub) { retols = [{ text: BC.t(text), color: color, sub: sub || '', t: 0 }]; }
 
   function polsim(x, y, n) {
     const c = BC.pista.projecta(x, y, 0);
@@ -2345,10 +3264,11 @@ BC.efectes = (function () {
     if (e.tipus === 'cistella') retol(e.extra === 2 ? 'PER 2!' : 'BÀSQUET!', '#ffe13d', p.fitxa.curt);
     if (e.tipus === 'tap') { retol('TAP!', '#38e1ff', p.fitxa.curt); tremolor = 0.2; }
     if (e.tipus === 'robatori') retol('ROBADA!', '#8dff5a', p.fitxa.curt);
-    if (e.tipus === 'super') retol(p.fitxa.superatac.nom.toUpperCase() + '!', '#ff3d81', p.fitxa.curt);
-    if (e.tipus === 'falta') retol('FALTA!', '#ff4f3d', p.fitxa.curt + (e.extra === 'atac' ? ' · en atac' : e.extra === 'tir' ? ' · tirs lliures' : ''));
-    if (e.tipus === 'fora') retol('FORA!', '#ffffff', 'Canvi de pilota');
-    if (e.tipus === 'botzina') retol('TEMPS!', '#ff4f3d', 'Canvi de pilota');
+    if (e.tipus === 'nosuper') retol('ENCARA NO', '#ffffff', p.fitxa.curt + ' · ' + BC.t(e.extra));
+    if (e.tipus === 'super') retol(BC.t(p.fitxa.superatac.nom).toUpperCase() + '!', '#ff3d81', p.fitxa.curt);
+    if (e.tipus === 'falta') retol('FALTA!', '#ff4f3d', p.fitxa.curt + (e.extra === 'atac' ? BC.t(' · en atac') : e.extra === 'tir' ? BC.t(' · tirs lliures') : ''));
+    if (e.tipus === 'fora') retol('FORA!', '#ffffff', BC.t('Canvi de pilota'));
+    if (e.tipus === 'botzina') retol('TEMPS!', '#ff4f3d', BC.t('Canvi de pilota'));
     if (e.tipus === 'esmaixada') { tremolor = 0.4; retol(p.perSobre ? 'PER SOBRE!' : 'ESMAIXADA!', '#ff8a1f', p.fitxa.curt); }
     if (p && (e.tipus === 'bot' || e.tipus === 'finta' || e.tipus === 'rebot')) polsim(p.x, p.y, e.tipus === 'bot' ? 2 : 7);
   }
@@ -2638,6 +3558,7 @@ window.BC = window.BC || {};
 
 BC.pantalles = (function () {
   const el = document.getElementById('pantalla');
+  const t = function () { return BC.t.apply(null, arguments); };
   let actual = 'portada', mode = 'llegendes', rival = 'huma', tria = null, elegits = null;
   let llestos = [false, false], esperant = null, tornaDe = null, revenjaDe = null;
   let iniciar = function () {}, reprendre = function () {}, sortir = function () {};
@@ -2651,16 +3572,19 @@ BC.pantalles = (function () {
   const tecla = function (j, a) { return BC.teclat.nom(BC.teclat.mapes()[j][a]); };
 
   function portada() {
-    posa('portada', '<h1>BÀSQUET DE CARRER<br>1 CONTRA 1</h1>' + boto('jugar', 'JUGAR') + boto('online', '1 CONTRA 1 ONLINE') +
-      '<p class="ajuda">Contra un amic o contra l\'ordinador. El primer que arriba a 21 guanya.</p>');
+    posa('portada', '<h1>' + t('BÀSQUET DE CARRER') + '<br>' + t('1 CONTRA 1') + '</h1>' + boto('jugar', t('JUGAR')) + boto('online', t('1 CONTRA 1 ONLINE')) +
+      '<div class="fila idiomes">' + [['ca', 'CATALÀ'], ['en', 'ENGLISH'], ['es', 'ESPAÑOL']].map(function (x) {
+        return '<button type="button" data-a="idioma" data-l="' + x[0] + '"' + (BC.idioma() === x[0] ? ' class="triat"' : '') + '>' + x[1] + '</button>';
+      }).join('') + '</div>' +
+      '<p class="ajuda">' + t("Contra un amic o contra l'ordinador. El primer que arriba a 21 guanya.") + '</p>');
     el.querySelector('button').focus();
   }
 
   function comJugar() {
-    posa('rival', '<h2>COM VOLS JUGAR?</h2><div class="fila">' + boto('huma', '1 CONTRA 1') + '</div>' +
-      '<h3>1 CONTRA LA IA</h3><div class="fila">' + boto('facil', 'FÀCIL') + boto('normal', 'NORMAL') + boto('dificil', 'DIFÍCIL') +
-      '</div><div class="fila">' + boto('entrena', 'ENTRENAMENT') + '</div>' + boto('portada', 'ENRERE') +
-      '<p class="ajuda">1 contra 1: dos jugadors al mateix teclat. Entrenament: el rival no es mou.</p>', true);
+    posa('rival', '<h2>' + t('COM VOLS JUGAR?') + '</h2><div class="fila">' + boto('huma', t('1 CONTRA 1')) + '</div>' +
+      '<h3>' + t('1 CONTRA LA IA') + '</h3><div class="fila">' + boto('facil', t('FÀCIL')) + boto('normal', t('NORMAL')) + boto('dificil', t('DIFÍCIL')) +
+      '</div><div class="fila">' + boto('entrena', t('ENTRENAMENT')) + '</div>' + boto('portada', t('ENRERE')) +
+      '<p class="ajuda">' + t('1 contra 1: dos jugadors al mateix teclat. Entrenament: el rival no es mou.') + '</p>', true);
     el.querySelector('button').focus();
   }
   const contraIA = function () { return rival !== 'huma' && rival !== 'online'; };
@@ -2673,43 +3597,43 @@ BC.pantalles = (function () {
   function online(avis) {
     BC.xarxa.tanca();
     rival = 'online';
-    posa('online', '<h2>1 CONTRA 1 ONLINE</h2>' + (avis ? '<p class="ajuda">' + avis + '</p>' : '') +
-      boto('genera', 'GENERAR CODI') + boto('posacodi', 'POSAR CODI') + boto('portada', 'ENRERE') +
-      '<p class="ajuda">Un genera el codi i el passa a l\'altre. Cadascú juga al seu ordinador.</p>', true);
+    posa('online', '<h2>' + t('1 CONTRA 1 ONLINE') + '</h2>' + (avis ? '<p class="ajuda">' + t(avis) + '</p>' : '') +
+      boto('genera', t('GENERAR CODI')) + boto('posacodi', t('POSAR CODI')) + boto('portada', t('ENRERE')) +
+      '<p class="ajuda">' + t("Un genera el codi i el passa a l'altre. Cadascú juga al seu ordinador.") + '</p>', true);
   }
 
   function espera(titol, text) {
-    posa('espera', '<h2>' + titol + '</h2><p class="ajuda">' + text + '</p>' + boto('online', 'CANCEL·LAR'), true);
+    posa('espera', '<h2>' + titol + '</h2><p class="ajuda">' + text + '</p>' + boto('online', t('CANCEL·LAR')), true);
   }
 
   function formulari() {
-    posa('codi', '<h2>POSA EL CODI</h2><input id="codi" maxlength="6" autocomplete="off" spellcheck="false" aria-label="Codi">' +
-      boto('connecta', 'CONNECTAR') + boto('online', 'ENRERE'), true);
+    posa('codi', '<h2>' + t('POSA EL CODI') + '</h2><input id="codi" maxlength="6" autocomplete="off" spellcheck="false" aria-label="' + t('Codi') + '">' +
+      boto('connecta', t('CONNECTAR')) + boto('online', t('ENRERE')), true);
     el.querySelector('input').focus();
   }
 
   const xarxaCridades = {
     codi: function (c) {
-      espera('EL TEU CODI', 'Passa\'l al teu amic i espera aquí.<br><b class="codi">' + c + '</b>');
+      espera(t('EL TEU CODI'), t("Passa'l al teu amic i espera aquí.") + '<br><b class="codi">' + c + '</b>');
     },
     connectat: function () {
-      if (jo === 0) modes(); else espera('CONNECTAT!', 'L\'amfitrió està triant el mode.');
+      if (jo === 0) modes(); else espera(t('CONNECTAT!'), t("L'amfitrió està triant el mode."));
     },
     rep: function (m) { rebut(m); },
-    tancat: function () { sortir(); online('S\'ha perdut la connexió.'); },
+    tancat: function () { sortir(); online("S'ha perdut la connexió."); },
     error: function (e) {
       online(e && e.message === 'codi' ? 'No hi ha cap partida amb aquest codi.'
-        : 'No s\'ha pogut connectar. Comproveu la connexió a internet.');
+        : "No s'ha pogut connectar. Comproveu la connexió a internet.");
     }
   };
 
-  function genera() { jo = 0; espera('UN MOMENT…', 'Preparant el codi.'); BC.xarxa.genera(xarxaCridades); }
+  function genera() { jo = 0; espera(t('UN MOMENT…'), t('Preparant el codi.')); BC.xarxa.genera(xarxaCridades); }
 
   function connecta() {
     const c = el.querySelector('input').value.trim().toUpperCase();
     if (c.length !== 6) return;
     jo = 1;
-    espera('CONNECTANT…', 'Codi ' + c);
+    espera(t('CONNECTANT…'), t('Codi') + ' ' + c);
     BC.xarxa.entra(c, xarxaCridades);
   }
 
@@ -2745,8 +3669,8 @@ BC.pantalles = (function () {
   function desfes(j) { llestos[j] = false; pinta(0); pinta(1); if (enLinia()) enviaTria(); }
 
   function modes() {
-    posa('mode', '<h2>TRIEU EL MODE</h2><div class="fila">' + boto('llegendes', 'LLEGENDES') + boto('actuals', 'ACTUALS') +
-      '</div>' + boto('jugar', 'ENRERE') + '<p class="ajuda">Llegendes: els mites de cada equip. Actuals: les estrelles d\'ara.</p>', true);
+    posa('mode', '<h2>' + t('TRIEU EL MODE') + '</h2><div class="fila">' + boto('llegendes', t('LLEGENDES')) + boto('actuals', t('ACTUALS')) +
+      '</div>' + boto('jugar', t('ENRERE')) + '<p class="ajuda">' + t("Llegendes: els mites de cada equip. Actuals: les estrelles d'ara.") + '</p>', true);
   }
 
   // ---------- Tria de jugador ----------
@@ -2759,29 +3683,29 @@ BC.pantalles = (function () {
     tria = tria || [{ e: 0, n: 0 }, { e: 1, n: 0 }];
     llestos = [false, false];
     if (enLinia()) mode = mode || 'llegendes';
-    posa('tria', '<h2>TRIEU EQUIP I JUGADOR</h2><div class="fila">' + [0, 1].map(function (j) {
-      return '<div class="caixa tria" id="tria' + j + '"><h3 class="j' + (j + 1) + '">' + (j && contraIA() ? 'RIVAL (IA)' : 'JUGADOR ' + (j + 1) + (enLinia() && j === jo ? ' (TU)' : '')) + '</h3>' +
+    posa('tria', '<h2>' + t('TRIEU EQUIP I JUGADOR') + '</h2><div class="fila">' + [0, 1].map(function (j) {
+      return '<div class="caixa tria" id="tria' + j + '"><h3 class="j' + (j + 1) + '">' + (j && contraIA() ? t('RIVAL (IA)') : t('JUGADOR') + ' ' + (j + 1) + (enLinia() && j === jo ? t(' (TU)') : '')) + '</h3>' +
         '<div class="equips"><button type="button" data-a="equip" data-j="' + j + '" data-d="-1">◀</button><span class="gran"></span>' +
         '<button type="button" data-a="equip" data-j="' + j + '" data-d="1">▶</button></div>' +
         '<div class="graella">' + [0, 1, 2].map(function (n) {
           return '<button type="button" data-a="tria" data-j="' + j + '" data-n="' + n + '"></button>';
         }).join('') + '</div><canvas width="220" height="220"></canvas><div class="dades"></div></div>';
     }).join('') + '</div><p class="ajuda">' + (enLinia()
-        ? 'Tria el teu jugador. Amunt / avall canvia d\'equip, esquerra / dreta de jugador, ' + tecla(0, 'tir') + ' confirma i ' + tecla(0, 'finta') + ' desfà.'
+        ? t("Tria el teu jugador. Amunt / avall canvia d'equip, esquerra / dreta de jugador, {0} confirma i {1} desfà.", tecla(0, 'tir'), tecla(0, 'finta'))
         : contraIA()
-        ? 'Amunt / avall canvia d\'equip, esquerra / dreta de jugador. Confirma amb ' + tecla(0, 'tir') + ' i després tria el rival igual.'
-        : 'Amunt / avall canvia d\'equip, esquerra / dreta de jugador. Confirmeu amb ' + tecla(0, 'tir') + ' (J1) i ' + tecla(1, 'tir') +
-          ' (J2). Desfeu amb ' + tecla(0, 'finta') + ' / ' + tecla(1, 'finta') + '.') + '</p>' +
-      boto(enLinia() ? 'online' : 'mode', 'ENRERE'), true);
+          ? t("Amunt / avall canvia d'equip, esquerra / dreta de jugador. Confirma amb {0} i després tria el rival igual.", tecla(0, 'tir'))
+          : t("Amunt / avall canvia d'equip, esquerra / dreta de jugador. Confirmeu amb {0} (J1) i {1} (J2). Desfeu amb {2} / {3}.",
+              tecla(0, 'tir'), tecla(1, 'tir'), tecla(0, 'finta'), tecla(1, 'finta'))) + '</p>' +
+      boto(enLinia() ? 'online' : 'mode', t('ENRERE')), true);
     pinta(0); pinta(1);
     if (enLinia() && jo === 0) enviaTria();
   }
 
   function perAlcada(h) {
-    if (h >= 2.08) return 'molt alt. + taps, rebots i mates. − lent i li roben fàcil.';
-    if (h >= 2.02) return 'alt. + taps i rebots. − una mica lent.';
-    if (h >= 1.98) return 'mitjà. Sense grans avantatges ni problemes.';
-    return 'baix. + ràpid i bon lladre. − li tapen més i agafa menys rebots.';
+    if (h >= 2.08) return t('molt alt. + taps, rebots i mates. − lent.');
+    if (h >= 2.02) return t('alt. + taps i rebots. − una mica lent.');
+    if (h >= 1.98) return t('mitjà. Sense grans avantatges ni problemes.');
+    return t('baix. + ràpid. − li tapen més i agafa menys rebots.');
   }
 
   function pinta(j) {
@@ -2802,13 +3726,13 @@ BC.pantalles = (function () {
     BC.persones.retrat(caixa.querySelector('canvas'), f, segona);
     const s = f.stats;
     caixa.querySelector('.dades').innerHTML =
-      '<p class="gran">' + f.nom + ' · ' + BC.equips[f.equip].nom + ' #' + f.numero + (llestos[j] ? ' · LLEST!' : '') + '</p>' +
+      '<p class="gran">' + f.nom + ' · ' + BC.equips[f.equip].nom + ' #' + f.numero + (llestos[j] ? ' · ' + t('LLEST!') : '') + '</p>' +
       [['VEL', s.vel], ['EXT', s.ext], ['INT', s.int], ['DEF', s.def], ['SAL', s.sal]].map(function (x) {
-        return '<div class="stat"><span>' + x[0] + '</span><i style="width:' + x[1] * 8 + '%"></i>' + x[1] + '</div>';
+        return '<div class="stat"><span>' + t(x[0]) + '</span><i style="width:' + x[1] * 8 + '%"></i>' + x[1] + '</div>';
       }).join('') +
-      '<p><b>Alçada ' + f.aspecte.alcada.toFixed(2).replace('.', ',') + ' m:</b> ' + perAlcada(f.aspecte.alcada) + '</p>' +
-      '<p>★ ' + f.habilitat.text + '</p><p>▼ ' + f.feble.text + '</p>' +
-      '<p><b>' + f.superatac.nom + ':</b> ' + f.superatac.text + '. <i>Defensa: ' + f.superatac.defensa + '.</i></p>';
+      '<p><b>' + t('Alçada') + ' ' + f.aspecte.alcada.toFixed(2).replace('.', ',') + ' m:</b> ' + perAlcada(f.aspecte.alcada) + '</p>' +
+      '<p>★ ' + t(f.habilitat.text) + '</p><p>▼ ' + t(f.feble.text) + '</p>' +
+      '<p><b>' + t(f.superatac.nom) + ':</b> ' + t(f.superatac.text) + '. <i>' + t('Defensa') + ': ' + t(f.superatac.defensa) + '.</i></p>';
   }
 
   // d: -1 / 1 canvia de jugador; -3 / 3 canvia d'equip.
@@ -2842,35 +3766,35 @@ BC.pantalles = (function () {
     llestos = [false, false];
     esperant = null;
     const m = BC.teclat.mapes();
-    posa('controls', '<h2>CONTROLS</h2><div class="caixa"><table><tr><th></th><th class="j1">JUGADOR 1</th><th class="j2">JUGADOR 2</th></tr>' +
+    posa('controls', '<h2>' + t('CONTROLS') + '</h2><div class="caixa"><table><tr><th></th><th class="j1">' + t('JUGADOR 1') + '</th><th class="j2">' + t('JUGADOR 2') + '</th></tr>' +
       BC.teclat.ACCIONS.map(function (a) {
-        return '<tr><th>' + NOMS[a] + '</th>' + [0, 1].map(function (j) {
+        return '<tr><th>' + t(NOMS[a]) + '</th>' + [0, 1].map(function (j) {
           return '<td><button type="button" data-a="canvia" data-j="' + j + '" data-acc="' + a + '" data-codi="' + m[j][a] + '">' + tecla(j, a) + '</button></td>';
         }).join('') + '</tr>';
       }).join('') + '</table></div>' +
-      '<p class="ajuda">Proveu el teclat: les tecles premudes es posen verdes. Cliqueu una tecla per canviar-la.<br>' +
-      (origen ? 'Esc per tornar.' : contraIA() ? 'Per començar, prem el botó de tirar. El jugador 1 ets tu.' : 'Per començar, premeu tots dos el botó de tirar.') + '</p>' +
-      '<div class="fila">' + (origen ? boto('pausa', 'TORNA') : boto('comenca', 'COMENÇA') + boto('mode', 'ENRERE')) +
-      boto('defecte', 'TECLES DE SEMPRE') + '</div>', true);
+      '<p class="ajuda">' + t('Proveu el teclat: les tecles premudes es posen verdes. Cliqueu una tecla per canviar-la.') + ' ' + t("L'habilitat del jugador 1 també va amb la R.") + '<br>' +
+      t(origen ? 'Esc per tornar.' : contraIA() ? 'Per començar, prem el botó de tirar. El jugador 1 ets tu.' : 'Per començar, premeu tots dos el botó de tirar.') + '</p>' +
+      '<div class="fila">' + (origen ? boto('pausa', t('TORNA')) : boto('comenca', t('COMENÇA')) + boto('mode', t('ENRERE'))) +
+      boto('defecte', t('TECLES DE SEMPRE')) + '</div>', true);
   }
 
   // ---------- Pausa i final ----------
 
   function pausa() {
-    posa('pausa', '<h2>' + (enLinia() ? 'MENÚ' : 'PAUSA') + '</h2>' + boto('continua', 'CONTINUAR') +
-      (enLinia() ? '<p class="ajuda">Online el partit no s\'atura.</p>' : boto('veurecontrols', 'CONTROLS')) + boto('surt', 'SORTIR'), true);
+    posa('pausa', '<h2>' + t(enLinia() ? 'MENÚ' : 'PAUSA') + '</h2>' + boto('continua', t('CONTINUAR')) +
+      (enLinia() ? '<p class="ajuda">' + t("Online el partit no s'atura.") + '</p>' : boto('veurecontrols', t('CONTROLS'))) + boto('surt', t('SORTIR')), true);
   }
 
   function final(M) {
     const g = M.guanyador;
-    posa('final', '<h1>GUANYA ' + M.jug[g].fitxa.curt + '!</h1><h2 class="j' + (g + 1) + '">' + (g && contraIA() ? 'LA IA' : 'JUGADOR ' + (g + 1)) + ' · ' +
+    const botons = boto('revenja', t('REVENJA')) + boto('canvia-jugadors', t('CANVIAR JUGADORS'));
+    posa('final', '<h1>' + t('GUANYA {0}!', M.jug[g].fitxa.curt) + '</h1><h2 class="j' + (g + 1) + '">' + (g && contraIA() ? t('LA IA') : t('JUGADOR') + ' ' + (g + 1)) + ' · ' +
       M.punts[0] + ' - ' + M.punts[1] + '</h2><div class="caixa"><table><tr><th></th><th class="j1">' + M.jug[0].fitxa.curt +
       '</th><th class="j2">' + M.jug[1].fitxa.curt + '</th></tr>' +
       [['Punts', 'punts'], ['Robatoris', 'robatoris'], ['Taps', 'taps'], ['Rebots', 'rebots'], ['Faltes', 'faltes']].map(function (x) {
-        return '<tr><th>' + x[0] + '</th><td>' + M.jug[0].stats[x[1]] + '</td><td>' + M.jug[1].stats[x[1]] + '</td></tr>';
-      }).join('') + '</table></div><div class="fila">' + (!enLinia() ? boto('revenja', 'REVENJA') + boto('canvia-jugadors', 'CANVIAR JUGADORS')
-        : (jo === 0 ? boto('revenja', 'REVENJA') + boto('canvia-jugadors', 'CANVIAR JUGADORS') : '<p class="ajuda">L\'amfitrió decideix si hi ha revenja.</p>') +
-          boto('surt', 'SORTIR')) + '</div>', true);
+        return '<tr><th>' + t(x[0]) + '</th><td>' + M.jug[0].stats[x[1]] + '</td><td>' + M.jug[1].stats[x[1]] + '</td></tr>';
+      }).join('') + '</table></div><div class="fila">' + (!enLinia() ? botons
+        : (jo === 0 ? botons : '<p class="ajuda">' + t("L'amfitrió decideix si hi ha revenja.") + '</p>') + boto('surt', t('SORTIR'))) + '</div>', true);
     revenjaDe = 1 - g;                    // comença qui ha perdut
   }
 
@@ -2883,7 +3807,8 @@ BC.pantalles = (function () {
       if (a === 'tria') { BC.xarxa.envia(+d.j !== 1 ? {} : llestos[1] ? { t: 'no' } : { t: 'tria', n: +d.n }); return; }
       if (a === 'equip') { if (+d.j === 1) BC.xarxa.envia({ t: 'mou', d: 3 * d.d }); return; }
     } else if (enLinia() && (a === 'tria' || a === 'equip') && +d.j !== 0) return;
-    if (a === 'online') online();
+    if (a === 'idioma') { BC.idioma(d.l); portada(); }
+    else if (a === 'online') online();
     else if (a === 'genera') genera();
     else if (a === 'posacodi') formulari();
     else if (a === 'connecta') connecta();
@@ -2914,7 +3839,7 @@ BC.pantalles = (function () {
     b.blur();
     BC.so.engega();
     accio(b.dataset.a, b.dataset);
-    if (b.dataset.a === 'canvia') b.textContent = 'PREM…';
+    if (b.dataset.a === 'canvia') b.textContent = t('PREM…');
   });
 
   // Retorna cert si la tecla l'ha feta servir el menú.
@@ -3094,7 +4019,7 @@ window.BC = window.BC || {};
         String(M.punts[i]).padStart(2, '0') + '</div><div class="barra' + (p.energia >= 100 ? ' plena' : '') +
         '"><b style="width:' + Math.round(p.energia) + '%"></b></div></div>';
     };
-    const h = equip(0) + '<div class="rellotge"><small>' + (M.lliures ? 'TIR LLIURE' : 'A 21') + '</small><div class="num">' +
+    const h = equip(0) + '<div class="rellotge"><small>' + BC.t(M.lliures ? 'TIR LLIURE' : 'A 21') + '</small><div class="num">' +
       String(Math.max(0, Math.ceil(M.rellotge))).padStart(2, '0') + '</div></div>' + equip(1);
     if (h !== htmlMarcador) { marcador.innerHTML = htmlMarcador = h; }
   }
@@ -3102,7 +4027,7 @@ window.BC = window.BC || {};
   function avisos() {
     M.events.forEach(function (e) {
       if (BC.pantalles.rival() === 'online' && BC.pantalles.jo() === 0) enviar.push({ tipus: e.tipus, i: e.p ? e.p.i : null, extra: e.extra });
-      BC.efectes.escolta(e);
+      if (!(e.tipus === 'nosuper' && ia && e.p.i === 1)) BC.efectes.escolta(e);
       BC.so.toca(e.tipus);
       if (e.tipus === 'final') setTimeout(function (quin) { if (M === quin) BC.pantalles.final(quin); }, 1800, M);
     });
@@ -3161,7 +4086,11 @@ window.BC = window.BC || {};
     sortir: function () { M = null; pausat = false; BC.efectes.neteja(); mur(null); }
   });
 
-  function mut() { botoMut.textContent = BC.so.canviaMut() ? 'SO: NO (M)' : 'SO: SÍ (M)'; }
+  let callat = false;
+  function pintaMut() { botoMut.textContent = BC.t(callat ? 'SO: NO (M)' : 'SO: SÍ (M)'); }
+  function mut() { callat = BC.so.canviaMut(); pintaMut(); }
+  BC.enCanviIdioma = pintaMut;
+  pintaMut();
   botoMut.addEventListener('click', function () { botoMut.blur(); BC.so.engega(); mut(); });
 
   window.addEventListener('keydown', function (e) {
